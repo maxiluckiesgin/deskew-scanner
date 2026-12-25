@@ -1,0 +1,39 @@
+Pindai & Luruskan Dokumen
+https://scanner.makusi.dev/
+
+Copyright (c) 2026 Maxi (makusi.dev)
+
+The original code and documentation in this package are licensed under the
+MIT License. See the LICENSE file for the full text.
+
+Scope and trademarks
+--------------------
+The MIT License applies to the original code and documentation in this
+package. It does not grant any rights to the name "Pindai & Luruskan
+Dokumen", the makusi.dev name or domain, or any associated logos or branding.
+Documents and other files that users process or create with this software
+remain the property of their respective owners; no rights in user documents
+are claimed under this license.
+
+Third-party components
+----------------------
+This package does not bundle the components below. They are loaded lazily
+from a content delivery network only when the corresponding feature is used,
+and each remains subject to its own license:
+
+- OpenCV.js (@techstark/opencv-js 4.10.0-release.1), based on OpenCV.
+  Licensed under the Apache License, Version 2.0.
+  Loaded from: https://cdn.jsdelivr.net/npm/@techstark/opencv-js@4.10.0-release.1/dist/opencv.js
+
+- Tesseract.js 5.1.1 and tesseract.js-core 5.1.0, based on the Tesseract OCR
+  engine. Licensed under the Apache License, Version 2.0.
+  Loaded from: https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js
+               https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js
+               https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.0/
+
+- Tesseract language data (tessdata 4.0.0), used for Indonesian and English
+  OCR. Licensed under the Apache License, Version 2.0.
+  Loaded from: https://tessdata.projectnaptha.com/4.0.0/
+
+A copy of the Apache License, Version 2.0 is available at
+https://www.apache.org/licenses/LICENSE-2.0
