@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>Pindai &amp; Luruskan Dokumen</title>
-<meta name="description" content="Ubah foto dokumen jadi PDF atau JPG. Deteksi awal memilih satu dokumen terbaik; dokumen lain dalam foto yang sama dicari satu per satu lewat Tambah dokumen. Tiap dokumen bisa diluruskan dengan Sudut (perspektif empat sudut) atau deskew mesh grid untuk kertas melengkung — hasil akhir tetap halaman rectangle. Dokumen bisa menjadi halaman PDF sendiri, digabung jadi satu halaman, atau dikelompokkan per halaman. Pilih ukuran A4, A5, Letter, Legal, atau sesuai dokumen, resolusi 150–400 DPI, dan sertakan teks OCR yang bisa dicari di PDF." />
+<meta name="description" content="Luruskan foto dokumen dengan Sudut atau Deskew mesh. Simpan sebagai JPG atau PDF dengan pilihan teks OCR bahasa Indonesia dan Inggris." />
 <style>
   :root{
     --bg:#eef1f6; --surface:#ffffff; --surface-2:#f4f6fa; --ink:#16202e; --muted:#5d6b7d;
@@ -142,7 +142,7 @@
     box-shadow:0 2px 10px rgba(0,0,0,.45);
   }
   .handle.corner:active::after{background:var(--blue-soft); width:31px; height:31px}
-  .handle.edge-h{width:52px;height:40px;min-height:40px}
+  .handle.edge-h{width:52px;height:44px;min-height:44px}
   .handle.edge-h::after{
     content:""; position:absolute; left:50%; top:50%; width:36px; height:15px;
     transform:translate(-50%,-50%) rotate(var(--rot,0deg)); border-radius:999px;
@@ -384,14 +384,65 @@
   .page-nav .icon-btn{border-color:var(--line); background:var(--surface-2)}
   .page-nav span{font-weight:700; font-size:.88rem; min-width:130px; text-align:center}
   .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-  @media (prefers-reduced-motion: reduce){ *{transition:none !important} }
+
+  /* Ukuran kontrol dan kontras */
+  :root{--action:#1f63d8; --action-hover:#194fad; --focus:#1559bc}
+  @media (prefers-color-scheme:dark){
+    :root{--focus:#9dc2ff}
+  }
+  :focus-visible{outline:3px solid var(--focus); outline-offset:2px}
+  .empty-stage:focus-visible{outline-color:#fff;outline-offset:-6px}
+  .btn,.mesh-tools .btn,.segmented button,.doc-page select,.icon-btn,summary{min-height:44px}
+  .icon-btn{width:44px}
+  .btn{white-space:normal; line-height:1.35}
+  .btn.grow{flex:1 1 auto}
+  .btn.primary,.btn.primary:disabled,.step.active .n,.switch[aria-checked="true"]{
+    background:var(--action); border-color:var(--action)
+  }
+  .btn.primary:enabled:hover,a.btn.primary:hover{background:var(--action-hover)}
+  .switch{border-color:var(--muted)}
+  .switch::before{content:"";position:absolute;inset:-8px 0}
+  .segmented button[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--blue)}
+  .card h2{font-size:1rem;color:var(--ink);text-transform:none;letter-spacing:normal;margin-bottom:12px}
+  .field{margin-bottom:16px}
+  .note,.field .hint,.ocr-row .ocr-label small,.doc-text small,.editor-foot,.suggest-status,.mode-status{
+    font-size:.875rem;line-height:1.5
+  }
+  .note b,.hint b{color:var(--ink)}
+  .doc-head,.doc-group-head{flex-wrap:wrap}
+  .doc-head{gap:2px 8px}
+  .page-nav span{min-width:0}
+  .editor-head{flex-wrap:wrap;gap:4px 10px}
+  .file-meta{margin-left:auto}
+  .stage:has(.empty-stage:not([hidden])){width:100%;touch-action:pan-y}
+  .stage:has(.empty-stage:not([hidden])) canvas.src{height:clamp(240px,40dvh,420px);box-shadow:none}
+  .empty-stage{padding:18px;gap:12px;background:rgba(157,194,255,.04)}
+  .empty-stage:hover{border-color:#9dc2ff}
+  .empty-stage b{font-size:1.15rem;color:#fff}
+  .empty-stage span{color:#c2d0e4}
+  .privacy{background:var(--surface-2);padding-bottom:4px}
+  .privacy ul{padding-left:20px;margin:8px 0 12px}
+  summary{padding:11px 0;cursor:pointer;color:var(--focus);font-weight:700}
+  @media(max-width:920px){
+    .layout{gap:12px}
+    :focus-visible{scroll-margin-bottom:120px}
+  }
+  @media(max-width:480px){
+    .steps{justify-content:space-between}
+    .step{white-space:normal}
+    .step-sep{flex:0 1 10px}
+    .step .n{flex:none}
+    .stage-wrap{padding:20px}
+    .action-bar .btn{font-size:.9rem;padding:11px 6px}
+  }
+  @media (prefers-reduced-motion: reduce){ *,*::after{transition:none !important} .btn:active{transform:none} }
 </style>
 </head>
 <body>
 <main class="layout">
   <h1 class="sr-only">Pindai &amp; Luruskan Dokumen</h1>
 
-  <div class="steps" aria-label="Langkah">
+  <div class="steps" role="group" aria-label="Langkah pemindaian">
     <span class="step active" id="step1" aria-current="step"><span class="n">1</span> Atur sudut</span>
     <span class="step-sep"></span>
     <span class="step" id="step2"><span class="n">2</span> Luruskan</span>
@@ -402,7 +453,7 @@
   <!-- ===== Editor ===== -->
   <section class="editor-card" id="editorCard" aria-label="Editor sudut dokumen">
     <div class="editor-head">
-      <span class="file-name" id="fileName">Belum ada foto</span>
+      <span class="file-name" id="fileName">Pindai &amp; Luruskan Dokumen</span>
       <span class="chip" id="sampleChip" hidden>FOTO CONTOH</span>
       <span class="file-meta" id="fileMeta"></span>
     </div>
@@ -411,8 +462,8 @@
         <canvas class="src" id="srcCanvas" width="1200" height="900"></canvas>
         <button class="empty-stage" id="emptyStage" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
-          <b>Pilih foto dokumen untuk mulai</b>
-          <span>Ketuk di sini untuk memilih foto, seret berkas gambar ke editor, tempel dari clipboard, atau gunakan contoh netral.</span>
+          <b>Pilih foto dokumen</b>
+          <span>Atau seret foto ke sini, tempel dari papan klip, atau coba foto contoh.</span>
         </button>
         <svg class="overlay" id="overlay" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           <path class="dim" id="dimPath" d=""></path>
@@ -450,8 +501,19 @@
         <button class="btn" id="meshResetBtn" type="button">Atur ulang deskew mesh</button>
       </div>
     </div>
-    <div class="editor-foot" id="editorFoot">Pilih foto dokumen untuk mulai. Contoh netral hanya dimuat bila kamu memilihnya.</div>
-    <div class="editor-foot" id="editorFootLoaded" hidden><b>Sudut</b>: geser keempat titik ke sudut dokumen terpilih untuk meluruskan perspektifnya. <b>Deskew mesh</b>: geser titik grid di foto mengikuti kertas yang melengkung atau keriting supaya ikut diratakan. Tiap dokumen punya sudut dan grid deskew mesh sendiri, dan hasil akhir tetap halaman rectangle. Dengan keyboard: Tab ke titik, lalu tombol panah untuk menggeser (Shift = langkah besar).</div>
+    <div class="editor-foot" id="editorFoot">Atur sudut tiap dokumen, pilih <b>Luruskan</b>, lalu unduh PDF atau JPG.</div>
+    <div class="editor-foot" id="editorFootLoaded" hidden>Untuk kertas melengkung, gunakan <b>Deskew mesh</b>. Setiap dokumen punya pengaturan sendiri.<br>Tekan <b>Tab</b> untuk memilih titik, lalu geser dengan tombol panah. Tahan <b>Shift</b> untuk langkah lebih besar.</div>
+    <div class="editor-foot privacy">
+      <b>Privasi foto</b> · Foto diproses di browser pada perangkat ini. Foto tidak pernah diunggah atau disimpan dalam cache.
+      <details>
+        <summary>Kapan perlu internet?</summary>
+        Saat pertama kali diperlukan, browser mengunduh komponen berikut dari CDN dan menyimpannya dalam cache perangkat.
+        <ul>
+          <li>OpenCV.js (sekitar 10 MB) untuk <b>Deteksi ulang</b> atau <b>Tambah dokumen</b>.</li>
+          <li>Tesseract.js dan data bahasa (sekitar 19 MB) untuk OCR.</li>
+        </ul>
+      </details>
+    </div>
   </section>
 
   <!-- ===== Panel ===== -->
@@ -463,14 +525,12 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
           Pilih foto
         </button>
-        <button class="btn" id="sampleBtn" type="button">Gunakan contoh netral</button>
+        <button class="btn" id="sampleBtn" type="button">Coba foto contoh</button>
         <button class="btn" id="rotateBtn" type="button" disabled aria-label="Putar foto 90 derajat">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
           Putar 90°
         </button>
       </div>
-      <p class="note">Foto diproses di perangkat kamu dan tidak diunggah.</p>
-      <p class="note">Kamu juga bisa menyeret berkas gambar ke editor atau menempel gambar dari clipboard.</p>
       <p class="error" id="photoError" role="alert" hidden></p>
       <input class="sr-only" type="file" id="fileInput" accept="image/*,.heic,.heif" tabindex="-1" aria-hidden="true">
     </div>
@@ -483,8 +543,8 @@
           <span id="suggestLabel">Deteksi ulang</span>
         </button>
       </div>
-      <p class="suggest-status" id="suggestStatus" aria-live="polite"><span class="dot"></span><span id="suggestStatusText">Pilih foto dulu, lalu deteksi sudut berjalan di sini.</span></p>
-      <p class="note">Deteksi awal hanya memilih satu dokumen terbaik, dan Deteksi ulang mempertahankan jumlah dokumen yang sudah ada — dokumen lain tidak ditambahkan sendiri. Dokumen berikutnya hanya dicari saat kamu menekan Tambah dokumen, satu per tekanan, mengabaikan area dokumen yang sudah ada. Foto pertama dideteksi dengan detektor lokal di halaman ini. Mesin deteksi OpenCV.js (sekitar 10 MB) baru diunduh dari CDN saat kamu menekan Deteksi ulang atau Tambah dokumen pertama kali — butuh internet sekali itu — lalu tersimpan di cache perangkat, jadi pembukaan berikutnya tidak mengunduh ulang dan deteksi tetap berjalan di latar belakang supaya halaman tidak membeku. Foto tetap diproses di perangkat kamu, tidak diunggah, dan tidak pernah dicache.</p>
+      <p class="suggest-status" id="suggestStatus" aria-live="polite"><span class="dot"></span><span id="suggestStatusText">Deteksi awal memilih satu dokumen dalam foto.</span></p>
+      <p class="note"><b>Deteksi ulang</b> memeriksa kembali sudut tanpa mengubah jumlah dokumen.</p>
       <div class="btn-row" style="margin-top:12px">
         <button class="btn grow" id="resetBtn" type="button" disabled>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.64-6.36"/><path d="M3 3v6h6"/></svg>
@@ -497,14 +557,14 @@
       </div>
       <div class="doc-block">
         <div class="doc-head"><h3>Dokumen dalam foto</h3><span id="docCountNote"></span></div>
-        <p class="note" style="margin-top:0">Tiap dokumen punya sudutnya sendiri. Tambah dokumen mencari satu dokumen berikutnya di foto yang sama; bila tidak ditemukan, gunakan Tambah manual. Urutan di daftar ini adalah urutan halaman dan urutan susunan di dalam halaman. Pilih nomor halaman tiap dokumen untuk mengelompokkannya: nomor yang sama digabung dalam satu halaman. Putar dokumen yang teksnya menyamping.</p>
+        <p class="note" style="margin-top:0"><b>Tambah dokumen</b> mencari satu dokumen lagi setiap kali ditekan (maksimal 6). Jika tidak ditemukan, pilih <b>Tambah manual</b>.</p>
         <div class="doc-list" id="docList" aria-label="Daftar dokumen dalam foto"></div>
         <div class="btn-row">
           <button class="btn grow" id="addDocBtn" type="button" disabled>+ Tambah dokumen</button>
           <button class="btn grow" id="addManualBtn" type="button" disabled>Tambah manual</button>
           <button class="btn grow" id="addGroupBtn" type="button" disabled>+ Halaman grup baru</button>
         </div>
-        <p class="note">Halaman grup baru memindahkan dokumen terpilih ke halaman tersendiri di urutan terakhir.</p>
+        <p class="note">Urutan daftar menentukan susunan dokumen. <b>Halaman grup baru</b> memindahkan dokumen terpilih ke halaman baru di akhir.</p>
       </div>
     </div>
 
@@ -517,7 +577,7 @@
           <button type="button" data-layout="combined" aria-pressed="false">Gabung jadi satu halaman</button>
           <button type="button" data-layout="grup" aria-pressed="false">Grup halaman</button>
         </div>
-        <div class="hint" id="layoutHint">Tiap dokumen menjadi halaman PDF sendiri.</div>
+        <div class="hint" id="layoutHint">Setiap dokumen menjadi satu halaman.</div>
       </div>
       <div class="field">
         <label id="paperLabel">Ukuran halaman</label>
@@ -528,7 +588,7 @@
           <button type="button" data-paper="legal" aria-pressed="false">Legal</button>
           <button type="button" class="wide" data-paper="native" aria-pressed="false">Sesuai dokumen</button>
         </div>
-        <div class="hint">Sesuai dokumen: bentuk halaman mengikuti dokumen terbesar tanpa tepi putih, dokumen lain diskalakan seragam. Sisi terpanjang setara sisi panjang A4.</div>
+        <div class="hint"><b>Sesuai dokumen</b> mengikuti bentuk dokumen terbesar tanpa tepi putih. Sisi panjangnya setara A4. Dokumen lain mengikuti skala yang sama.</div>
       </div>
       <div class="field">
         <label id="dpiLabel">Resolusi (DPI)</label>
@@ -538,7 +598,7 @@
           <button type="button" data-dpi="300" aria-pressed="true">300</button>
           <button type="button" data-dpi="400" aria-pressed="false">400</button>
         </div>
-        <div class="hint" id="dpiHint">DPI menentukan jumlah piksel pada halaman hasil.</div>
+        <div class="hint" id="dpiHint">DPI yang lebih tinggi menghasilkan lebih banyak piksel.</div>
       </div>
       <div class="field">
         <label id="orientLabel">Orientasi halaman</label>
@@ -546,7 +606,7 @@
           <button type="button" id="orientPortrait" aria-pressed="true">Tegak</button>
           <button type="button" id="orientLandscape" aria-pressed="false">Mendatar</button>
         </div>
-        <div class="hint">Bila belum dipilih manual, orientasi mengikuti susunan dokumen di tiap halaman.</div>
+        <div class="hint">Orientasi mengikuti susunan dokumen kecuali jika dipilih manual.</div>
       </div>
       <div class="field">
         <label id="filterLabel">Filter</label>
@@ -555,7 +615,7 @@
           <button type="button" data-filter="dokumen" aria-pressed="false">Dokumen</button>
           <button type="button" data-filter="bw" aria-pressed="false">Hitam putih</button>
         </div>
-        <div class="hint">Dokumen: abu-abu kontras tinggi. Hitam putih: batas antara hitam dan putih ditentukan otomatis.</div>
+        <div class="hint"><b>Dokumen</b> memakai gradasi abu-abu berkontras tinggi. <b>Hitam putih</b> menentukan ambang secara otomatis.</div>
       </div>
       <div class="estimate" id="outputEstimate" aria-live="polite"></div>
     </div>
@@ -579,12 +639,12 @@
       </div>
       <div class="result-wrap">
         <span class="stale" id="staleBadge" hidden>Sudut berubah. Luruskan lagi.</span>
-        <div class="result-empty" id="resultEmpty">Hasil pindai muncul di sini setelah kamu memilih <b>Luruskan</b>.</div>
+        <div class="result-empty" id="resultEmpty">Pilih <b>Luruskan</b> untuk melihat hasil.</div>
         <canvas id="a4Canvas" width="1" height="1" hidden></canvas>
       </div>
       <div class="ocr-row">
         <span class="ocr-label" id="ocrToggleLabel">Sertakan teks (OCR)
-          <small>Teks tiap dokumen dikenali dan ditanam di PDF pada posisinya, jadi bisa dicari dan disalin. Mesin OCR (Tesseract.js, Indonesia + Inggris, sekitar 19 MB) diunduh dari CDN saat pertama dipakai — butuh internet sekali itu — lalu tersimpan di cache perangkat untuk pembukaan berikutnya. Foto tetap di perangkat dan tidak pernah dicache.</small>
+          <small>Tambahkan lapisan teks bahasa Indonesia dan Inggris agar teks dalam PDF bisa dicari dan disalin.</small>
         </span>
         <button class="switch" id="ocrToggle" type="button" role="switch" aria-checked="false" aria-labelledby="ocrToggleLabel"></button>
       </div>
@@ -612,14 +672,14 @@
         <button class="btn grow" id="jpgAllBtn" type="button" disabled hidden>Siapkan semua JPG (per halaman)</button>
       </div>
       <div id="ocrFailChoice" hidden style="margin-top:10px">
-        <p class="error" role="alert">OCR gagal, jadi PDF belum diunduh. Pilih lanjut tanpa lapisan teks, atau coba OCR lagi.</p>
+        <p class="error" role="alert">PDF belum diunduh. Coba lagi atau lanjutkan tanpa teks OCR.</p>
         <div class="btn-row" style="margin-top:8px">
           <button class="btn grow" id="pdfNoTextBtn" type="button">Unduh PDF tanpa teks</button>
           <button class="btn grow" id="ocrRetryBtn" type="button">Coba OCR lagi</button>
         </div>
       </div>
       <div id="ocrWaitChoice" hidden style="margin-top:10px">
-        <p class="ocr-status">Menunggu OCR selesai sebelum PDF dibuat. Bila terlalu lama, PDF bisa diunduh sekarang tanpa lapisan teks.</p>
+        <p class="ocr-status">Menunggu OCR selesai. Untuk langsung mengunduh PDF, lewati OCR.</p>
         <div class="btn-row" style="margin-top:8px">
           <button class="btn grow" id="pdfSkipOcrBtn" type="button">Lewati OCR, unduh PDF tanpa teks</button>
         </div>
@@ -629,7 +689,7 @@
         <p class="ocr-status" id="downloadReadyText" aria-live="polite"></p>
         <div id="downloadList"></div>
         <p class="note">Ketuk <b>Unduh berkas</b> untuk menyimpannya, atau <b>Buka dokumen</b> untuk menampilkannya di tab baru.</p>
-        <p class="note">Bila kedua tombol di atas tidak bereaksi sama sekali, bingkai aplikasi ini kemungkinan memblokir unduhan. Buka tautan halaman ini langsung di Firefox (bukan di dalam aplikasi lain), lalu ulangi unduhannya di sana.</p>
+        <p class="note">Jika kedua tombol tidak berfungsi, buka halaman ini langsung di Firefox, di luar aplikasi lain. Lalu coba unduh lagi.</p>
       </div>
     </div>
   </aside>
@@ -794,10 +854,10 @@
     var hint = $("layoutHint");
     if (hint) hint.textContent =
       state.layout === "combined"
-        ? "Semua dokumen disusun dalam satu halaman kertas terpilih: lembar mendatar bertumpuk ke bawah, lembar tegak berdampingan, skala seragam tanpa mengubah proporsi."
+        ? "Dokumen mendatar disusun dari atas ke bawah, dokumen tegak berdampingan. Proporsi tetap sama."
         : state.layout === "grup"
-          ? "Atur nomor halaman tiap dokumen di daftar dokumen. Dokumen dengan nomor yang sama digabung dalam satu halaman, grup lain menjadi halaman terpisah."
-          : "Tiap dokumen menjadi halaman PDF sendiri.";
+          ? "Pilih nomor halaman di daftar dokumen. Dokumen bernomor halaman sama akan digabung."
+          : "Setiap dokumen menjadi satu halaman.";
   }
   function applyLayoutPreset(layout){
     state.layout = layout;
@@ -996,14 +1056,14 @@
         for (i = 0; i < 4; i++){
           if (Math.hypot(edges[i][1].x-edges[i][0].x,
                          edges[i][1].y-edges[i][0].y) < 6)
-            return {ok:false, msg:"Ada sel deskew mesh yang terlalu sempit. Jauhkan titik grid yang berdekatan."};
+            return {ok:false, msg:"Sel grid terlalu sempit. Renggangkan titik yang berdekatan."};
         }
         var samples = [[0,0],[1,0],[1,1],[0,1],[0.5,0.5]];
         for (i = 0; i < samples.length; i++){
           var jac = meshCellJacobian(pa, pb, pe, pd,
             samples[i][0], samples[i][1]);
           if (!isFinite(jac) || jac*sign < minJac)
-            return {ok:false, msg:"Ada sel deskew mesh yang terlipat atau terbalik. Geser titik grid sampai tiap sel tetap mengelilingi areanya tanpa menyilang."};
+            return {ok:false, msg:"Sel grid terlipat atau terbalik. Geser titik agar garis sel tidak menyilang."};
         }
       }
     }
@@ -1066,18 +1126,18 @@
       var meshCheck = validateMesh(doc.mesh);
       if (!meshCheck.ok){
         setModeStatus(meshCheck.msg +
-          " Ekspor dokumen ini ditahan sampai grid deskew mesh valid.", true);
+          " Perbaiki grid sebelum mengunduh.", true);
         return;
       }
       setModeStatus("Deskew mesh " + doc.mesh.cols + "×" +
         doc.mesh.rows + " untuk dokumen " + (state.activeDoc+1) +
-        ": geser titik grid mengikuti lengkungan kertas supaya " +
-        "diratakan. Hasil tetap rectangle.", false);
+        ". Geser titik grid mengikuti " +
+        "lengkungan kertas.", false);
       return;
     }
-    setModeStatus("Sudut menentukan pelurusan perspektif dokumen " +
-      (state.activeDoc+1) + " dari keempat sudutnya. Deskew mesh " +
-      "meratakan kertas melengkung. Hasil tetap rectangle.", false);
+    setModeStatus("Dokumen " +
+      (state.activeDoc+1) + ". Geser keempat titik " +
+      "ke sudut kertas.", false);
   }
   function syncModeUI(){
     var doc = activeDoc();
@@ -1889,7 +1949,7 @@
     }
     var px=cornersNorm.map(function(q){return {x:q.x*sw,y:q.y*sh};});
     if (segIntersect(px[0],px[1],px[2],px[3])||segIntersect(px[1],px[2],px[3],px[0]))
-      return {ok:false,msg:"Sisi dokumen saling menyilang. Urutkan titik sudut mengelilingi dokumen, jangan sampai membentuk pita menyilang."};
+      return {ok:false,msg:"Sisi dokumen menyilang. Susun titik secara berurutan mengelilingi dokumen."};
     var area2=0, crosses=[];
     for (i=0;i<4;i++){
       var a=px[i], b=px[(i+1)%4], c=px[(i+2)%4];
@@ -1898,11 +1958,11 @@
     }
     var area=Math.abs(area2)/2;
     if (area < sw*sh*0.004)
-      return {ok:false,msg:"Area dokumen terlalu kecil. Perbesar pilihan sudut sampai mengelilingi dokumen."};
+      return {ok:false,msg:"Area terlalu kecil. Geser titik hingga mencakup seluruh dokumen."};
     var pos=crosses.filter(function(v){return v>0;}).length;
     var neg=crosses.filter(function(v){return v<0;}).length;
     if (pos&&neg)
-      return {ok:false,msg:"Bentuk sudut tidak cembung (satu sudut masuk ke dalam). Geser titik sudut agar membentuk segi empat mengelilingi dokumen."};
+      return {ok:false,msg:"Ada sudut yang menjorok ke dalam. Geser titik itu ke sudut kertas."};
     var diag=Math.hypot(sw,sh);
     for (i=0;i<4;i++){
       var a2=px[i], b2=px[(i+1)%4];
@@ -2890,7 +2950,7 @@
     openCvCacheNote =
       source === "cache" ? " Mesin OpenCV dimuat dari cache perangkat."
       : source === "network-cached"
-        ? " Mesin OpenCV disimpan ke cache perangkat untuk pembukaan berikutnya."
+        ? " Mesin OpenCV disimpan dalam cache."
       : "";
   }
   var detectWorkerErrorHandler = null;
@@ -3085,13 +3145,13 @@
     if (targetCount > 1){
       text = "Deteksi ulang" + engineNote + " · keyakinan " +
         levelText(avg) + ". Jumlah dokumen dipertahankan (" +
-        targetCount + " dokumen); dokumen lain hanya dicari lewat " +
+        targetCount + " dokumen). Untuk menambah, pilih " +
         "Tambah dokumen.";
     } else {
       text = "Deteksi otomatis" + engineNote + " · keyakinan " +
-        levelText(avg) + ". Satu dokumen terbaik dipilih; tekan " +
-        "Tambah dokumen bila foto berisi dokumen lain. Geser titik " +
-        "sudut jika perlu.";
+        levelText(avg) + ". Satu dokumen dipilih. Gunakan " +
+        "Tambah dokumen jika ada " +
+        "dokumen lain.";
     }
     var clipped = docs.some(function(d){
       return d.corners.some(function(pt){
@@ -3123,8 +3183,8 @@
     docsChanged("Dokumen "+(idx+1)+" ditemukan"+
       (cand.engine==="opencv" ? " (OpenCV)" : " (lokal)")+
       " · keyakinan "+levelText(cand.confidence)+
-      ". Periksa sudutnya, lalu pilih Luruskan. Tekan Tambah "+
-      "dokumen lagi bila masih ada dokumen lain.");
+      ". Periksa sudutnya, lalu "+
+      "pilih Luruskan.");
     var main=$("docList").querySelector(
       '[data-act="select"][data-index="'+idx+'"]');
     if (main) main.focus();
@@ -3220,9 +3280,9 @@
         else { settle(); if (done) done(); }
         if (hintOpenCv && current()){
           var el=$("suggestStatusText");
-          el.textContent += " Tekan Deteksi ulang atau Tambah dokumen " +
-            "untuk pemeriksaan OpenCV (diunduh sekali dari CDN, lalu " +
-            "tersimpan di cache perangkat).";
+          el.textContent += " Pilih Deteksi ulang " +
+            "untuk memeriksa sudut " +
+            "dengan OpenCV.";
         }
         return;
       }
@@ -3263,7 +3323,7 @@
           applySuggestionResult(local, fallback, null, token, false);
       }
       finishLocalOnly(useOpenCV === false ? null
-        : "Mesin OpenCV tidak bisa dijalankan di latar belakang; memakai deteksi lokal. Periksa koneksi internet, lalu tekan Deteksi ulang lagi.");
+        : "OpenCV gagal dijalankan. Deteksi lokal digunakan. Periksa koneksi dan pilih Deteksi ulang.");
     }
 
     var worker = getDetectWorker();
@@ -3288,7 +3348,7 @@
         if (localOk && useOpenCV !== false && !adding)
           applySuggestionResult(local, fallback, null, token, false);
       }
-      finishLocalOnly("Pemeriksaan OpenCV melewati batas waktu dan dihentikan; memakai deteksi lokal.");
+      finishLocalOnly("Waktu pemeriksaan OpenCV habis. Deteksi lokal digunakan.");
     }, DETECT_WATCHDOG_MS);
 
     detectWorkerErrorHandler = onWorkerError;
@@ -3301,7 +3361,7 @@
         onOpenCvResult(msg.result);
       }
       else if (msg.type === "opencv-error")
-        finishLocalOnly("Mesin OpenCV tidak termuat dari CDN; memakai deteksi lokal. Periksa koneksi internet, lalu tekan Deteksi ulang lagi.");
+        finishLocalOnly("OpenCV gagal dimuat. Deteksi lokal digunakan. Periksa koneksi dan pilih Deteksi ulang.");
     };
 
     try {
@@ -3516,11 +3576,11 @@
     file.slice(0,32).arrayBuffer().then(function(buf){
       var kind=sniffImage(new Uint8Array(buf));
       if (kind==="heic"){
-        showError("photoError","Foto HEIC/HEIF belum bisa dibaca langsung di sini. Di iPhone: Pengaturan > Kamera > Format > Paling Kompatibel, atau bagikan foto sebagai JPEG, atau ambil tangkapan layar foto itu lalu pilih hasilnya.");
+        showError("photoError","HEIC/HEIF tidak didukung. Pilih salinan JPEG atau tangkapan layar. Untuk foto baru di iPhone, buka Pengaturan > Kamera > Format > Paling Kompatibel.");
         return;
       }
       if (!kind){
-        showError("photoError","Berkas ini bukan gambar yang dikenali (JPEG, PNG, WebP, GIF, atau BMP). Pilih foto lain.");
+        showError("photoError","Format berkas tidak dikenali. Pilih foto JPEG, PNG, WebP, GIF, atau BMP.");
         return;
       }
       hideError("photoError");
@@ -3557,7 +3617,7 @@
         URL.revokeObjectURL(url);
         if (seq!==fileLoadSeq) return;
         showError("photoError", kind==="avif"
-          ? "Foto AVIF tidak bisa dibaca browser ini. Konversi ke JPEG/PNG dulu, lalu pilih lagi."
+          ? "Browser ini tidak bisa membuka AVIF. Ubah ke JPEG atau PNG, lalu pilih lagi."
           : "Foto tidak bisa dibaca. Coba pilih foto lain.");
       };
       img.src=url;
@@ -3835,7 +3895,7 @@
     if (state.ocrRunning) return; // status progres dipegang logger
     setOcrProgress(null);
     if (state.ocrStatus==="failed")
-      setOcrStatus("OCR gagal. Mesin OCR dimuat dari CDN saat pertama dipakai, jadi periksa koneksi internet lalu coba lagi; PDF tetap bisa diunduh tanpa teks OCR.");
+      setOcrStatus("OCR gagal. Periksa koneksi dan coba lagi, atau unduh PDF tanpa teks.");
     else if (state.ocrStatus==="cancelled")
       setOcrStatus("OCR dibatalkan karena dokumen atau pengaturan berubah.");
     else if (state.ocrStatus==="empty" && ocr)
@@ -3876,7 +3936,7 @@
     if (parts.every(function(s){ return s==="cache"; }))
       tesseractCacheNote="Mesin OCR dimuat dari cache perangkat.";
     else if (parts.some(function(s){ return s==="network-cached"; }))
-      tesseractCacheNote="Mesin OCR disimpan ke cache perangkat untuk pembukaan berikutnya.";
+      tesseractCacheNote="Mesin OCR disimpan dalam cache.";
     else tesseractCacheNote="";
     if (tesseractCacheNote) setOcrStatus(tesseractCacheNote.replace("dimuat","sedang dimuat"));
   }
@@ -4662,8 +4722,8 @@
       document.querySelectorAll("[data-dpi]").forEach(function(b){
         b.setAttribute("aria-pressed", b===btn);
       });
-      $("dpiHint").textContent = "DPI menentukan jumlah piksel pada halaman hasil." +
-        (dpi===400 ? " 400 DPI untuk resolusi lebih tinggi. Detail hasil bergantung pada foto asli dan memori perangkat." : "");
+      $("dpiHint").textContent = "DPI yang lebih tinggi menghasilkan lebih banyak piksel." +
+        (dpi===400 ? " Pada 400 DPI, detail bergantung pada foto asli dan memori perangkat." : "");
       refreshOutput();
     });
   });
