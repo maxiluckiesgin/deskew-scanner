@@ -47,7 +47,7 @@
   }
   .result-card{scroll-margin-top:14px}
   @media (max-width:920px){
-    .layout{grid-template-columns:minmax(0,1fr); padding:10px 10px 96px}
+    .layout{grid-template-columns:minmax(0,1fr); padding:10px 10px 168px}
   }
 
   /* ---------- steps ---------- */
@@ -63,14 +63,14 @@
     border:1px solid var(--line);
   }
   .step.active{color:var(--ink)}
-  .step.active .n{background:var(--blue); border-color:var(--blue); color:#fff}
+  .step.active .n{background:var(--cta); border-color:var(--cta); color:#fff}
   .step.done .n{background:var(--ok); border-color:var(--ok); color:#fff}
   .step-sep{width:22px;height:2px;background:var(--line);border-radius:2px}
   .steps .local{margin-left:auto; color:var(--muted); font-weight:500; font-size:.8rem}
   @media (max-width:640px){
     .steps .local{display:none}
-    .steps{flex-wrap:nowrap; font-size:.76rem; padding:6px 10px 6px 6px; gap:4px}
-    .step{gap:5px; padding:2px 2px; white-space:nowrap}
+    .steps{flex-wrap:wrap; font-size:.82rem; padding:6px 10px 6px 6px; gap:4px; border-radius:16px}
+    .step{gap:5px; padding:2px 2px; white-space:normal}
     .step .n{width:21px;height:21px;font-size:.7rem}
     .step-sep{width:10px; flex:none}
   }
@@ -88,7 +88,7 @@
   .file-name{font-weight:700; font-size:.92rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
   .file-meta{color:var(--muted); font-size:.8rem; white-space:nowrap}
   .chip{
-    flex:none; font-size:.72rem; font-weight:800; letter-spacing:.02em; padding:3px 9px; border-radius:999px;
+    flex:none; font-size:.8rem; font-weight:800; letter-spacing:.02em; padding:3px 9px; border-radius:999px;
     background:var(--blue-soft); color:var(--blue-dark);
   }
   @media (prefers-color-scheme: dark){ .chip{color:#9dc2ff} }
@@ -112,6 +112,7 @@
   }
   .stage-inner{position:relative; transform-origin:0 0; will-change:transform}
   .stage.pan-mode{cursor:grab}
+  .stage.pan-mode .handle{pointer-events:none; opacity:.55}
   .stage.panning{cursor:grabbing}
   .zoom-bar{
     display:flex; flex-wrap:wrap; align-items:center; gap:8px;
@@ -301,7 +302,7 @@
   }
   .stale{
     position:absolute; top:8px; right:8px; z-index:2;
-    background:var(--warn-bg); color:var(--warn); font-size:.72rem; font-weight:800;
+    background:var(--warn-bg); color:var(--warn); font-size:.875rem; font-weight:800;
     padding:4px 9px; border-radius:999px; border:1px solid currentColor;
   }
   .stale[hidden]{display:none}
@@ -311,7 +312,7 @@
   .action-bar{display:none}
   @media (max-width:920px){
     .action-bar{
-      display:none; gap:10px; position:fixed; left:0; right:0; bottom:0; z-index:20;
+      display:none; flex-wrap:wrap; gap:8px 10px; position:fixed; left:0; right:0; bottom:0; z-index:20;
       padding:10px 12px calc(10px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
       background:color-mix(in srgb, var(--surface) 92%, transparent);
       backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
@@ -319,10 +320,12 @@
     }
     /* bar hanya muncul bila ada aksi yang aktif, supaya tidak menutupi
        konten (mis. tombol Deteksi ulang) saat belum ada hasil */
-    .action-bar:has(>button:not(:disabled):not([hidden])){display:flex}
-    .action-bar .btn{flex:1; padding:13px 10px; font-size:.98rem; border-radius:12px}
+    .action-bar:has(>:is(button,a):not(:disabled):not([hidden])),.action-bar:has(>.mobile-stage-status:not([hidden])){display:flex}
+    .action-bar .btn{flex:1 1 120px; padding:13px 10px; font-size:.98rem; border-radius:12px; white-space:normal}
+    .mobile-stage-status{flex:1 1 100%; font-size:.875rem; font-weight:700; line-height:1.45; color:var(--ink)}
+    .mobile-stage-status[hidden]{display:none}
     /* konten yang digeser ke tampilan tidak berhenti di bawah action-bar */
-    button,.card{scroll-margin-bottom:104px}
+    button,.card{scroll-margin-bottom:176px}
   }
   .suggest-status{display:flex; gap:8px; align-items:flex-start; font-size:.875rem;
     color:var(--muted); line-height:1.5; margin:11px 2px 0}
@@ -330,11 +333,21 @@
   .suggest-status.tinggi .dot{background:#10b981}
   .suggest-status.sedang .dot{background:#f59e0b}
   .suggest-status.rendah .dot{background:#ef4444}
-  .error{color:#b91c1c; font-size:.85rem; font-weight:600; line-height:1.5; margin:10px 2px 0}
+  .error{color:#b91c1c; font-size:.875rem; font-weight:600; line-height:1.5; margin:10px 2px 0}
   .error[hidden]{display:none}
   @media (prefers-color-scheme: dark){ .error{color:#fca5a5} }
   .btn{max-width:100%}
-  @media (max-width:640px){ .btn{white-space:normal} }
+  @media (max-width:640px){
+    .btn{white-space:normal}
+    .editor-head{flex-wrap:wrap}
+    .btn-row .btn{flex:1 1 140px}
+    .page-nav{flex-wrap:wrap}
+    .page-nav span{min-width:0}
+    .doc-page{flex:1 1 160px}
+    .doc-page select{max-width:100%; width:100%}
+    .ocr-row{flex-wrap:wrap}
+    .segmented button{white-space:normal}
+  }
   .ocr-row{display:flex; align-items:center; gap:10px; margin-top:14px}
   .ocr-row .ocr-label{font-weight:700; font-size:.9rem; flex:1; min-width:0}
   .ocr-row .ocr-label small{display:block; font-weight:500; color:var(--muted); font-size:.875rem; line-height:1.45; margin-top:2px}
@@ -352,9 +365,9 @@
   .ocr-status{font-size:.875rem; color:var(--muted); line-height:1.5; margin:10px 2px 0}
   /* panel pilihan/unduhan yang digeser ke tampilan tidak boleh
      berhenti tertutup action-bar bawah di ponsel */
-  #ocrFailChoice,#ocrWaitChoice,#downloadReady{scroll-margin-bottom:124px}
+  #ocrFailChoice,#ocrWaitChoice,#ocrZeroChoice,#downloadReady{scroll-margin-bottom:188px}
   .download-entry{margin-top:10px; border:1px solid var(--line); border-radius:12px; padding:10px; background:var(--surface-2)}
-  .download-entry .dl-name{font-weight:700; font-size:.86rem; word-break:break-all; line-height:1.45}
+  .download-entry .dl-name{font-weight:700; font-size:.875rem; word-break:break-all; line-height:1.45}
   .download-entry .dl-meta{color:var(--muted); font-size:.875rem; margin:2px 0 8px}
   .ocr-status[hidden]{display:none}
   .ocr-progress{height:8px; border-radius:999px; background:var(--surface-2); border:1px solid var(--line); overflow:hidden; margin-top:8px}
@@ -382,7 +395,7 @@
   .doc-block{margin-top:14px; border-top:1px solid var(--line); padding-top:12px}
   .doc-head{display:flex; align-items:baseline; gap:8px; margin-bottom:6px}
   .doc-head h3{margin:0; font-size:.92rem; font-weight:800}
-  .doc-head span{color:var(--muted); font-size:.8rem}
+  .doc-head span{color:var(--muted); font-size:.875rem}
   .doc-list{display:flex; flex-direction:column; gap:8px; margin:10px 0}
   .doc-item{
     display:flex; flex-wrap:wrap; align-items:center; gap:4px;
@@ -391,7 +404,7 @@
   }
   .doc-group-head{display:flex; align-items:center; gap:4px; margin:12px 2px 0; font-size:.85rem; font-weight:800}
   .doc-group-head:first-child{margin-top:0}
-  .doc-group-head .gh-count{flex:1; min-width:0; color:var(--muted); font-weight:600; font-size:.78rem}
+  .doc-group-head .gh-count{flex:1; min-width:0; color:var(--muted); font-weight:600; font-size:.875rem}
   /* label teks disembunyikan visual: pilihan select sendiri sudah
      berbunyi "Halaman N", aria-label tetap menyebut halaman tujuan */
   .doc-page{display:flex; align-items:center; font-size:0; margin-right:auto; padding-left:6px}
@@ -438,9 +451,9 @@
   .dl-status{font-weight:700; font-size:.875rem; margin:2px 0 8px}
   #undoBar{position:fixed; left:12px; right:12px; bottom:calc(84px + env(safe-area-inset-bottom,0px)); z-index:30;
     display:flex; align-items:center; gap:10px; background:var(--ink); color:var(--bg);
-    border-radius:12px; padding:10px 12px; box-shadow:var(--shadow); font-size:.9rem}
+    border-radius:12px; padding:10px 12px; box-shadow:var(--shadow); font-size:.9rem; flex-wrap:wrap}
   #undoBar[hidden]{display:none}
-  #undoBar span{flex:1; min-width:0}
+  #undoBar span{flex:1 1 180px; min-width:0; line-height:1.45}
   #undoBar .btn{flex:none}
   @media (min-width:921px){ #undoBar{left:auto; right:18px; bottom:18px; max-width:460px} }
 </style>
@@ -691,6 +704,14 @@
           <button class="btn grow" id="ocrRetryBtn" type="button">Kenali teks lagi</button>
         </div>
       </div>
+      <div id="ocrZeroChoice" hidden style="margin-top:10px">
+        <p class="error" role="alert">Pengenalan teks selesai, tetapi tidak ada kata yang terdeteksi, jadi PDF tidak akan punya teks yang bisa dicari. Siapkan PDF tanpa teks, kenali teks lagi, atau batalkan.</p>
+        <div class="btn-row" style="margin-top:8px">
+          <button class="btn grow" id="pdfZeroTextBtn" type="button">Siapkan PDF tanpa teks</button>
+          <button class="btn grow" id="ocrZeroRetryBtn" type="button">Kenali teks lagi</button>
+          <button class="btn grow" id="ocrZeroCancelBtn" type="button">Batal</button>
+        </div>
+      </div>
       <div id="ocrWaitChoice" hidden style="margin-top:10px">
         <p class="ocr-status">Menunggu pengenalan teks selesai sebelum PDF dibuat. Jika terlalu lama, Anda bisa mengunduh PDF tanpa teks.</p>
         <div class="btn-row" style="margin-top:8px">
@@ -701,7 +722,7 @@
       <div id="downloadReady" hidden style="margin-top:12px">
         <p class="ocr-status" id="downloadReadyText" aria-live="polite"></p>
         <div id="downloadList"></div>
-        <p class="note">Berkas <b>belum tersimpan</b> sampai Anda mengetuk <b>Simpan berkas</b>. Atau ketuk <b>Buka dokumen</b> untuk melihatnya di tab baru.</p>
+        <p class="note" id="downloadReadyNote">Berkas <b>belum tersimpan</b> sampai Anda mengetuk <b>Simpan berkas</b>. Atau ketuk <b>Buka dokumen</b> untuk melihatnya di tab baru.</p>
         <p class="note">Jika kedua tombol tidak bereaksi, aplikasi yang menampilkan halaman ini mungkin memblokir unduhan. Buka halaman ini langsung di Firefox, lalu coba lagi.</p>
       </div>
       </div>
@@ -714,8 +735,11 @@
   <button class="btn" id="undoDismissBtn" type="button">Tutup</button>
 </div>
 <div class="action-bar">
+  <span class="mobile-stage-status" id="mobileStageStatus" aria-live="polite" hidden></span>
   <button class="btn primary" id="straightenBtnMobile" type="button" disabled>Luruskan</button>
   <button class="btn" id="pdfBtnMobile" type="button" disabled hidden>Siapkan PDF</button>
+  <button class="btn" id="jpgBtnMobile" type="button" disabled hidden>Siapkan JPG</button>
+  <a class="btn primary" id="saveBtnMobile" href="#" hidden>Simpan berkas</a>
 </div>
 
 <script src="assets/detect-local.d4f3ea16f5.js"></script>
@@ -805,6 +829,8 @@
     opts = opts || {};
     return {
       id: ++state.docSeq,
+      label: (typeof opts.label === "number" && opts.label >= 1 && opts.label <= MAX_DOCS)
+        ? Math.round(opts.label) : null,
       corners: cloneCorners(corners),
       rotation: opts.rotation || 0,
       suggestion: opts.suggestion ? cloneCorners(opts.suggestion) : null,
@@ -829,6 +855,38 @@
      penomoran ini. Daftar dokumen selalu terurut menurut halaman,
      lalu urutan susunan di dalam halaman. */
   function docPage(doc){ return Math.max(1, Math.round((doc && doc.page) || 1)); }
+  /* nomor + warna tampilan permanen per dokumen: tidak berubah saat
+     urutan daftar/halaman berubah. Slot 1..6 dipakai ulang hanya
+     setelah dokumen pemiliknya benar-benar pergi. */
+  function ensureDocLabels(docs){
+    var used={};
+    (docs||[]).forEach(function(doc){
+      if (doc.label && !used[doc.label]) used[doc.label]=doc;
+      else doc.label=null;
+    });
+    (docs||[]).forEach(function(doc){
+      if (doc.label) return;
+      for (var n=1;n<=MAX_DOCS;n++) if (!used[n]){ doc.label=n; used[n]=doc; break; }
+      if (!doc.label) doc.label=((doc.id-1)%MAX_DOCS)+1;
+    });
+  }
+  function docLabel(doc){
+    return doc && doc.label ? doc.label : 1;
+  }
+  function docColor(doc){
+    return DOC_COLORS[(docLabel(doc)-1) % DOC_COLORS.length];
+  }
+  function cloneDoc(doc){
+    var nd=makeDoc(doc.corners,{
+      label:doc.label, rotation:doc.rotation,
+      suggestion:doc.suggestion, suggestLevel:doc.suggestLevel,
+      confidence:doc.confidence, manual:doc.manual, page:docPage(doc),
+      revision:doc.revision, warpMode:doc.warpMode, mesh:doc.mesh,
+      meshQuadKey:doc.meshQuadKey
+    });
+    nd.id=doc.id;
+    return nd;
+  }
   function pageGroups(docs){
     var map = {}, order = [];
     (docs || state.docs).forEach(function(doc, i){
@@ -897,6 +955,7 @@
           : i + 1;
       }
     });
+    ensureDocLabels(docs);
     state.docs = docs;
     normalizeDocPages();
     state.activeDoc = Math.max(0, Math.min(docs.length-1, activeIndex || 0));
@@ -909,6 +968,7 @@
   /* interaksi manual membatalkan deteksi/animasi/warp yang berjalan,
      supaya hasil terlambat tidak menimpa koreksi pengguna (P0) */
   function manualIntervention(){
+    pendingRedetectUndo=null;
     state.detectionId++; suggestSeq++;
     cancelTween(); cancelDetectionUI();
     if (state.processing) cancelWarp();
@@ -1115,6 +1175,42 @@
   function meshActive(doc){
     return !!(doc && doc.warpMode === "mesh" && doc.mesh);
   }
+  /* grid dianggap sudah diedit bila titiknya menyimpang dari grid
+     awal yang dibuat dari quad sekarang */
+  function meshEdited(doc){
+    if (!doc || !doc.mesh) return false;
+    var fresh=initMeshFromQuad(doc.corners, doc.mesh.cols, doc.mesh.rows);
+    return doc.mesh.points.some(function(q,i){
+      return Math.hypot(q.x-fresh.points[i].x, q.y-fresh.points[i].y)>0.0005;
+    });
+  }
+  var meshGuardAt={}, meshGuardTimer=null;
+  /* panggil SEBELUM sudut diubah: simpan geometri lama sekali per
+     gestur/rangkaian keyboard, bukan per pointermove */
+  function guardMeshBeforeCornerChange(doc){
+    if (!doc || !meshEdited(doc)) return;
+    var now=Date.now();
+    if (meshGuardAt[doc.id] && now-meshGuardAt[doc.id]<1500){
+      meshGuardAt[doc.id]=now;
+      return;
+    }
+    meshGuardAt[doc.id]=now;
+    var cornersBefore=cloneCorners(doc.corners);
+    var meshBefore=cloneMesh(doc.mesh);
+    var modeBefore=doc.warpMode;
+    var keyBefore=doc.meshQuadKey;
+    pushUndo("Sudut dokumen "+docLabel(doc)+" diubah; grid ratakan lengkungan yang sudah diedit akan dibuat ulang. Geometri sebelumnya bisa dikembalikan.",
+      function(){
+        var target=state.docs.filter(function(d){ return d.id===doc.id; })[0];
+        if (!target) return false;
+        doc=target;
+        doc.corners=cornersBefore; doc.mesh=meshBefore;
+        doc.warpMode=modeBefore; doc.meshQuadKey=keyBefore;
+        doc.revision++; invalidateResult("mesh-undo");
+        syncActive(); syncModeUI(); renderOverlay(); renderDocList();
+        updateEstimate();
+      });
+  }
   /* perubahan mesh: hasil lama tidak lagi cocok */
   function meshChanged(){
     var doc = activeDoc();
@@ -1143,12 +1239,12 @@
         return;
       }
       setModeStatus("Ratakan lengkungan " + doc.mesh.cols + "×" +
-        doc.mesh.rows + " untuk dokumen " + (state.activeDoc+1) +
+        doc.mesh.rows + " untuk dokumen " + docLabel(doc) +
         ": geser titik grid mengikuti lengkungan kertas agar ikut " +
         "diratakan. Hasilnya tetap persegi panjang.", false);
       return;
     }
-    setModeStatus("Atur sudut dokumen " + (state.activeDoc+1) +
+    setModeStatus("Atur sudut dokumen " + docLabel(doc) +
       " untuk meluruskan perspektifnya. Gunakan Ratakan lengkungan jika " +
       "kertasnya melengkung. Hasilnya tetap persegi panjang.", false);
   }
@@ -1279,16 +1375,16 @@
       main.dataset.act = "select"; main.dataset.index = i;
       if (i === state.activeDoc) main.setAttribute("aria-current", "true");
       main.setAttribute("aria-label",
-        "Pilih dokumen " + (i+1) + " untuk dikoreksi. " + detail +
+        "Pilih dokumen " + docLabel(doc) + " untuk dikoreksi. " + detail +
         ". Masuk halaman " + g.page + ".");
       var num = document.createElement("span");
       num.className = "doc-num";
-      num.style.background = DOC_COLORS[i % DOC_COLORS.length];
-      num.textContent = i + 1;
+      num.style.background = docColor(doc);
+      num.textContent = docLabel(doc);
       var text = document.createElement("span");
       text.className = "doc-text";
       var title = document.createElement("b");
-      title.textContent = "Dokumen " + (i+1);
+      title.textContent = "Dokumen " + docLabel(doc);
       var small = document.createElement("small");
       small.textContent = detail;
       text.appendChild(title); text.appendChild(small);
@@ -1303,7 +1399,7 @@
       var sel = document.createElement("select");
       sel.dataset.pageFor = i;
       sel.setAttribute("aria-label",
-        "Halaman tujuan dokumen " + (i+1) +
+        "Halaman tujuan dokumen " + docLabel(doc) +
         ". Dokumen dengan nomor yang sama digabung dalam satu halaman.");
       for (var pg = 1; pg <= groups.length; pg++){
         var opt = document.createElement("option");
@@ -1317,12 +1413,12 @@
       pageLabel.appendChild(sel);
       item.appendChild(pageLabel);
       var perPage = state.layout === "per-page";
-      [["up","↑ Naik","Naikkan urutan dokumen " + (i+1),
+      [["up","↑ Naik","Naikkan urutan dokumen " + docLabel(doc),
         perPage ? i === 0 : g.pos === 0],
-       ["down","↓ Turun","Turunkan urutan dokumen " + (i+1),
+       ["down","↓ Turun","Turunkan urutan dokumen " + docLabel(doc),
         perPage ? i === state.docs.length-1 : g.pos === g.size-1],
-       ["rotate","⟳ Putar","Putar dokumen " + (i+1) + " 90 derajat", false],
-       ["delete","× Hapus","Hapus dokumen " + (i+1), state.docs.length <= 1]
+       ["rotate","⟳ Putar","Putar dokumen " + docLabel(doc) + " 90 derajat", false],
+       ["delete","× Hapus","Hapus dokumen " + docLabel(doc), state.docs.length <= 1]
       ].forEach(function(cfg){
         var b = document.createElement("button");
         b.type = "button";
@@ -1406,18 +1502,56 @@
   /* satu tombol primer per tahap: 1 pilih foto, 2 atur sudut +
      luruskan, 3 siapkan unduhan. Bilah bawah HP hanya menampilkan
      satu CTA tahap aktif supaya tidak ada duplikasi. */
+  function unsavedDownloads(){
+    return state.downloadEntries.filter(function(e){ return !e.saveClicked; });
+  }
   function updateStageUI(){
     var stage = !state.docs.length ? 1
       : (state.snapshot && !state.stale) ? 3 : 2;
     setStep(stage);
+    var unsaved=unsavedDownloads();
+    var saveStage = stage===3 && unsaved.length>0;
     $("pickBtn").classList.toggle("primary", stage===1);
     $("straightenBtn").classList.toggle("primary", stage===2);
-    $("pdfBtn").classList.toggle("primary", stage===3);
-    var sm=$("straightenBtnMobile"), pm=$("pdfBtnMobile");
+    /* berkas siap: primer pindah ke Simpan berkas, Siapkan PDF
+       turun jadi sekunder supaya hanya satu primer per tahap */
+    $("pdfBtn").classList.toggle("primary", stage===3 && !saveStage);
+    var sm=$("straightenBtnMobile"), pm=$("pdfBtnMobile"),
+        jm=$("jpgBtnMobile"), sv=$("saveBtnMobile"),
+        ms=$("mobileStageStatus");
     sm.hidden = stage===3;
-    pm.hidden = stage!==3;
+    pm.hidden = stage!==3 || saveStage;
+    jm.hidden = stage!==3;
+    sv.hidden = !saveStage;
     sm.classList.toggle("primary", stage===2);
-    pm.classList.toggle("primary", stage===3);
+    pm.classList.toggle("primary", stage===3 && !saveStage);
+    jm.classList.toggle("primary", false);
+    sv.classList.toggle("primary", saveStage);
+    if (saveStage){
+      var first=unsaved[0];
+      sv.href=first.url;
+      sv.setAttribute("download", first.name);
+      sv.textContent = unsaved.length>1
+        ? "Simpan berkas ("+unsaved.length+" belum tersimpan)"
+        : "Simpan berkas";
+    }
+    var pages = state.snapshot ? state.snapshot.pages.length : 1;
+    jm.textContent = pages>1 ? "Siapkan JPG halaman ini" : "Siapkan JPG";
+    /* status tahap akhir selalu dekat CTA HP: OCR + simpan */
+    if (stage===3){
+      var ocr=ocrForSnapshot();
+      ms.hidden=false;
+      ms.textContent = saveStage
+        ? "Berkas siap, belum tersimpan. Ketuk Simpan berkas."
+        : state.downloadEntries.length
+          ? "Simpan sudah diketuk. Periksa folder unduhan Anda."
+          : state.ocrRunning
+            ? "OCR: mengenali teks…"
+            : state.ocrEnabled
+              ? (ocr ? "OCR aktif · "+ocr.count+" kata terdeteksi."
+                     : "OCR aktif: teks dikenali saat PDF disiapkan.")
+              : "OCR mati: PDF tanpa teks yang bisa dicari.";
+    } else ms.hidden=true;
     if (!state.processing){
       var label = (state.snapshot && state.stale)
         ? "Perbarui hasil" : "Luruskan";
@@ -1437,15 +1571,38 @@
   /* urungkan untuk perubahan yang dulu hilang diam-diam: preset
      grouping, hapus dokumen, reset grid ratakan lengkungan, dan
      pengenalan teks ulang. Snapshot hanya metadata, bukan piksel. */
-  var undoStack=[], undoTimer=null;
+  var undoStack=[];
+  function showUndoBar(){
+    var top=undoStack[undoStack.length-1];
+    if (!top){ $("undoBar").hidden=true; return; }
+    $("undoText").textContent=top.text;
+    $("undoBar").hidden=false;
+  }
+  /* undo persisten: bilah tetap tampil sampai diurungkan atau
+     ditutup pengguna, tidak hilang sendiri oleh timer */
   function pushUndo(text, restore){
     undoStack.push({text:text, restore:restore});
     if (undoStack.length>20) undoStack.shift();
-    $("undoText").textContent=text;
-    $("undoBar").hidden=false;
-    clearTimeout(undoTimer);
-    undoTimer=setTimeout(function(){ $("undoBar").hidden=true; }, 15000);
+    showUndoBar();
   }
+  function clearUndo(){
+    undoStack=[];
+    var bar=$("undoBar"); if (bar) bar.hidden=true;
+  }
+  function captureDocs(){
+    return {docs:state.docs.map(cloneDoc), layout:state.layout,
+      active:state.activeDoc, sourceId:state.sourceId};
+  }
+  function restoreDocs(snap){
+    if (!snap || snap.sourceId!==state.sourceId) return false;
+    manualIntervention();
+    state.layout=snap.layout;
+    setDocs(snap.docs.map(cloneDoc),
+      Math.max(0,Math.min(snap.docs.length-1,snap.active)));
+    syncLayoutUI();
+    docsChanged("Koreksi sebelum deteksi ulang dikembalikan. Luruskan lagi untuk memperbarui hasil.");
+  }
+  var pendingRedetectUndo=null;
   function captureGrouping(){
     return {layout:state.layout,
       order:state.docs.map(function(d){ return d.id; }),
@@ -1457,7 +1614,10 @@
     state.docs.forEach(function(d){ byId[d.id]=d; });
     var docs=snap.order.map(function(id){ return byId[id]; })
       .filter(Boolean);
-    if (docs.length!==state.docs.length) return;
+    if (docs.length!==state.docs.length){
+      $("undoText").textContent="Susunan halaman sebelumnya belum bisa dikembalikan karena jumlah dokumen sudah berubah. Tutup pemberitahuan ini bila tidak diperlukan.";
+      return false;
+    }
     docs.forEach(function(d,i){ d.page=snap.pages[i]; });
     state.docs=docs;
     state.layout=snap.layout;
@@ -1468,6 +1628,7 @@
   function updateExportUI(){
     var ok = resultIsCurrent() && !state.exporting && !state.ocrRunning;
     $("pdfBtn").disabled=!ok; $("jpgBtn").disabled=!ok; $("pdfBtnMobile").disabled=!ok;
+    $("jpgBtnMobile").disabled=!ok;
     var pages = state.snapshot ? state.snapshot.pages.length : outputPageCount();
     $("pdfLabel").textContent = pages > 1 ? "Siapkan PDF (" + pages + " halaman)" : "Siapkan PDF";
     $("jpgLabel").textContent = pages > 1 ? "Siapkan JPG halaman ini" : "Siapkan JPG";
@@ -1481,6 +1642,7 @@
   }
   /* tandai hasil tidak lagi cocok dengan sudut/pengaturan sekarang */
   function invalidateResult(reason){
+    var zero=$("ocrZeroChoice"); if (zero) zero.hidden=true;
     state.revision++;
     if (state.snapshot) state.stale=true;
     clearDownloadReady(); // berkas lama tidak lagi cocok dengan hasil
@@ -1668,7 +1830,7 @@
       if (i !== state.activeDoc){
         inactive += '<polygon class="inactive-shape" points="' +
           boundary.map(function(q){ return (q.x*100)+","+(q.y*100); }).join(" ") +
-          '" stroke="' + DOC_COLORS[i % DOC_COLORS.length] + '"></polygon>';
+          '" stroke="' + docColor(doc) + '"></polygon>';
       }
     });
     if (!state.docs.length)
@@ -1685,8 +1847,8 @@
       if (i >= state.docs.length){ lab.style.display = "none"; return; }
       var doc = state.docs[i];
       lab.style.display = state.docs.length > 1 ? "grid" : "none";
-      lab.textContent = i + 1;
-      lab.style.background = DOC_COLORS[i % DOC_COLORS.length];
+      lab.textContent = docLabel(doc);
+      lab.style.background = docColor(doc);
       lab.classList.toggle("active", i === state.activeDoc);
       lab.style.left = (doc.corners[0].x*100) + "%";
       lab.style.top = (doc.corners[0].y*100) + "%";
@@ -1770,6 +1932,12 @@
     panMode = !panMode;
     this.setAttribute("aria-pressed", panMode);
     stage.classList.toggle("pan-mode", panMode);
+    if (panMode){
+      /* kunci koreksi: drag titik yang sedang berjalan dibatalkan,
+         seretan berikutnya hanya menggeser tampilan */
+      drag = null; hideLoupe();
+      setModeStatus("Geser tampilan aktif: seret foto untuk menggeser tampilan. Titik sudut dan grid terkunci sampai mode ini dimatikan.", false);
+    } else if (typeof updateModeStatus === "function") updateModeStatus();
   });
   window.addEventListener("resize", applyView);
   /* shortcut + / - / 0 hanya saat fokus di dalam editor */
@@ -1895,9 +2063,9 @@
     if (pointers.size > 2) return;
     var t = ev.target.closest(".handle");
     var p = stagePoint(ev);
-    /* mode Geser tampilan: drag permukaan foto = pan (handle tetap
-       diprioritaskan untuk mengedit titik) */
-    if (!t && panMode){ startPan(ev); return; }
+    /* mode Geser tampilan mengunci sudut+mesh: seretan di mana pun,
+       termasuk tepat di handle, hanya menggeser tampilan */
+    if (panMode){ startPan(ev); return; }
     /* titik grid mesh: drag langsung, loupe mengikuti */
     var activeForMesh = activeDoc();
     if (activeForMesh && meshActive(activeForMesh) &&
@@ -1946,6 +2114,7 @@
       else return;
     }
     ev.preventDefault();
+    guardMeshBeforeCornerChange(activeDoc());
     drag = {
       kind:kind, index:index, pointerId:ev.pointerId,
       start:p, startCorners:state.corners.map(function(q){return {x:q.x,y:q.y};})
@@ -2035,6 +2204,18 @@
   });
   stage.addEventListener("keydown", function(ev){
     var t = ev.target.closest ? ev.target.closest(".handle") : null;
+    if (panMode){
+      /* panah = geser tampilan, bukan menggerakkan titik terkunci */
+      var panStep = ev.shiftKey ? 60 : 16, pdx=0, pdy=0;
+      if (ev.key==="ArrowLeft") pdx=panStep;
+      else if (ev.key==="ArrowRight") pdx=-panStep;
+      else if (ev.key==="ArrowUp") pdy=panStep;
+      else if (ev.key==="ArrowDown") pdy=-panStep;
+      else return;
+      ev.preventDefault();
+      view.tx += pdx; view.ty += pdy; applyView();
+      return;
+    }
     if (!t || !state.corners) return;
     var step = ev.shiftKey ? 0.02 : 0.002;
     if (t.dataset.kind === "mesh"){
@@ -2072,6 +2253,7 @@
     else if (ev.key==="ArrowDown") dy=step;
     else return;
     ev.preventDefault();
+    guardMeshBeforeCornerChange(activeDoc());
     var c = cloneCorners(state.corners), idx=+t.dataset.index;
     if (t.dataset.kind==="corner"){
       c[idx]={x:clamp(c[idx].x+dx,0,1), y:clamp(c[idx].y+dy,0,1)};
@@ -3429,13 +3611,14 @@
       page:state.layout==="grup" ? activePage : null
     });
     state.docs.push(doc);
+    ensureDocLabels(state.docs);
     state.activeDoc=state.docs.length-1;
     state.meshSelected=-1;
     if (state.layout==="grup") sortDocsByPage();
     else applyLayoutPreset(state.layout);
     var idx=state.docs.indexOf(doc);
     state.activeDoc=idx;
-    docsChanged("Dokumen "+(idx+1)+" ditemukan"+
+    docsChanged("Dokumen "+docLabel(doc)+" ditemukan"+
       (cand.engine==="opencv" ? " (OpenCV)" : " (lokal)")+
       " · keyakinan "+levelText(cand.confidence)+
       ". Periksa sudutnya, lalu pilih Luruskan. Tekan Tambah "+
@@ -3640,6 +3823,7 @@
   /* salin konfigurasi pengguna dokumen lama ke dokumen hasil deteksi */
   function preserveDocConfig(doc, old){
     doc.id = old.id;
+    doc.label = old.label;
     doc.rotation = old.rotation;
     doc.page = docPage(old);
     doc.warpMode = old.warpMode;
@@ -3654,6 +3838,12 @@
       var targetCount = Math.max(1, state.docs.length);
       var docs = selectDetectedDocs(result, targetCount);
       if (detectionOk(docs, targetCount)){
+        if (pendingRedetectUndo && state.docs.length){
+          var redetectSnap=pendingRedetectUndo;
+          pendingRedetectUndo=null;
+          pushUndo("Deteksi ulang diterapkan. Sudut dan grid sebelumnya bisa dikembalikan.",
+            function(){ return restoreDocs(redetectSnap); });
+        }
         var avg = docs.reduce(function(a,d){ return a+d.confidence; },0)/docs.length;
         var oldDocs = state.docs;
         var activeIndex = state.activeDoc;
@@ -3743,6 +3933,12 @@
             ? "; jumlah dokumen (" + targetCount + ") dipertahankan."
             : ", atau gunakan Tambah manual bila ada dokumen lain."));
         if (fallback && state.docs.length === 1){
+          if (pendingRedetectUndo){
+            var redetectSnap2=pendingRedetectUndo;
+            pendingRedetectUndo=null;
+            pushUndo("Deteksi ulang diterapkan. Sudut dan grid sebelumnya bisa dikembalikan.",
+              function(){ return restoreDocs(redetectSnap2); });
+          }
           if (state.snapshot) invalidateResult("detection");
           var oldDoc = state.docs[0];
           var fallbackDoc = makeDoc(cloneCorners(oldDoc.corners), {});
@@ -3805,8 +4001,10 @@
     a4Canvas.replaceWith(fresh); a4Canvas=fresh;
     $("resultEmpty").style.display="";
     $("ocrFailChoice").hidden=true;
+    $("ocrZeroChoice").hidden=true;
     hideError("photoError"); hideError("straightenError"); hideError("downloadError");
     clearDownloadReady();
+    clearUndo();
     setDocs(docsList && docsList.length
       ? docsList
       : [makeDoc(corners || insetCorners(0.07), {})], 0);
@@ -4143,6 +4341,7 @@
   }
   function updateOcrUI(){
     $("ocrToggle").setAttribute("aria-checked", state.ocrEnabled?"true":"false");
+    if (typeof updateStageUI === "function") updateStageUI();
     var btn=$("ocrBtn"), ocr=ocrForSnapshot();
     btn.disabled=!resultIsCurrent() || state.ocrRunning || state.exporting;
     btn.textContent=state.ocrRunning ? "Mengenali teks…"
@@ -4440,6 +4639,8 @@
     if (list) list.textContent="";
     var panel=$("downloadReady");
     if (panel) panel.hidden=true;
+    if (typeof updateStageUI === "function" && $("saveBtnMobile"))
+      updateStageUI();
   }
   /* nama berkas aman untuk atribut download di semua peramban */
   function safeDownloadName(name, ext){
@@ -4472,22 +4673,50 @@
     if (!opts.append) clearDownloadReady();
     var url=URL.createObjectURL(blob);
     var entry={blob:blob,name:name,url:url,
-      clickedAt:0,retired:false};
+      clickedAt:0,retired:false,saveClicked:false};
     state.downloadEntries.push(entry);
     state.lastDownload=entry;
     if (window.console && console.info)
       console.info("[unduh] berkas siap:", name, formatSize(blob.size),
         mime, "| ketuk tautan unduh di panel untuk menyimpannya");
+    function refreshDownloadSummary(){
+      var total=state.downloadEntries.length;
+      var left=unsavedDownloads().length;
+      if (!total) return;
+      $("downloadReadyText").textContent = left===0
+        ? "Simpan sudah diketuk untuk "+(total>1 ? total+" berkas" : "berkas ini")+
+          ". Periksa folder unduhan Anda untuk memastikan tersimpan."
+        : left+" dari "+total+" berkas belum tersimpan. Ketuk Simpan berkas pada setiap berkas.";
+      var note=$("downloadReadyNote");
+      if (note) note.innerHTML = left===0
+        ? "Periksa folder unduhan Anda. Bila berkas tidak ada, ketuk <b>Simpan berkas</b> lagi, atau <b>Buka dokumen</b> untuk melihatnya di tab baru."
+        : "Berkas <b>belum tersimpan</b> sampai Anda mengetuk <b>Simpan berkas</b>. Atau ketuk <b>Buka dokumen</b> untuk melihatnya di tab baru.";
+      /* hanya tautan Simpan pertama yang belum diketuk yang primer */
+      var firstUnsaved=unsavedDownloads()[0];
+      state.downloadEntries.forEach(function(e){
+        if (e.saveLinkEl)
+          /* di HP primernya CTA Simpan sticky, tautan panel sekunder */
+          e.saveLinkEl.classList.toggle("primary",
+            e===firstUnsaved && window.innerWidth>920);
+      });
+      updateStageUI();
+    }
+    entry.refreshSummary=refreshDownloadSummary;
     function noteClick(kind){
       entry.clickedAt=Date.now();
+      if (kind==="unduh") entry.saveClicked=true;
       if (entry.statusEl) entry.statusEl.textContent =
         kind==="unduh"
-          ? "Sudah diketuk. Periksa folder unduhan Anda untuk memastikan berkas tersimpan."
-          : "Dokumen dibuka di tab baru. Berkas belum tersimpan sampai Anda menyimpannya.";
+          ? "Simpan sudah diketuk. Periksa folder unduhan Anda untuk memastikan berkas tersimpan."
+          : entry.saveClicked
+            ? "Dokumen dibuka di tab baru. Simpan sudah diketuk sebelumnya; periksa folder unduhan Anda."
+            : "Dokumen dibuka di tab baru. Berkas belum tersimpan sampai Anda menyimpannya.";
+      refreshDownloadSummary();
       if (window.console && console.info)
         console.info("[unduh] klik", kind, ":", name,
           "| URL blob dipertahankan minimal 60 detik");
     }
+    entry.noteClick=noteClick;
     function makeLink(href,label,kind,primary){
       var a=document.createElement("a");
       a.className="btn grow"+(primary?" primary":"");
@@ -4511,7 +4740,8 @@
       (ext==="pdf" ? "PDF" : ext==="jpg" ? "JPG" : mime);
     var row=document.createElement("div");
     row.className="btn-row";
-    row.appendChild(makeLink(url,"Simpan berkas","unduh",true));
+    entry.saveLinkEl=makeLink(url,"Simpan berkas","unduh",true);
+    row.appendChild(entry.saveLinkEl);
     row.appendChild(makeLink(url,"Buka dokumen","buka",false));
     var status=document.createElement("div");
     status.className="dl-status";
@@ -4520,12 +4750,8 @@
     box.appendChild(title); box.appendChild(meta);
     box.appendChild(status); box.appendChild(row);
     $("downloadList").appendChild(box);
-    var count=state.downloadEntries.length;
-    $("downloadReadyText").textContent=count>1
-      ? count+" berkas siap, tetapi belum tersimpan. Ketuk Simpan berkas pada setiap berkas."
-      : "Berkas siap, tetapi belum tersimpan: "+name+" ("+formatSize(blob.size)+"). "+
-        "Ketuk Simpan berkas untuk menyimpannya.";
     $("downloadReady").hidden=false;
+    refreshDownloadSummary();
     $("downloadReady").scrollIntoView({block:"nearest"});
   }
   /* tulis metadata DPI ke header JFIF JPEG (units=1, X/Y density = DPI) */
@@ -4739,10 +4965,20 @@
     }
     return out+"endcmap\nCMapName currentdict /CMap defineresource pop\nend\nend";
   }
+  function showOcrZeroChoice(){
+    $("ocrZeroChoice").hidden=false;
+    $("ocrZeroChoice").scrollIntoView({block:"nearest"});
+  }
   function downloadPdf(){
+    var existingOcr=state.ocrEnabled?ocrForSnapshot():null;
+    if (existingOcr && existingOcr.count===0){
+      showOcrZeroChoice();
+      return;
+    }
     var snap=beginExport(); if(!snap) return;
     $("ocrFailChoice").hidden=true;
-    var ocr=state.ocrEnabled?ocrForSnapshot():null;
+    $("ocrZeroChoice").hidden=true;
+    var ocr=existingOcr;
     if (state.ocrEnabled && !ocr){
       /* tunggu satu Promise OCR yang sama; ekspor terkunci selama OCR,
          tetapi pengguna selalu bisa melewati OCR dan mengunduh PDF
@@ -4765,6 +5001,11 @@
           endExport();
           $("ocrFailChoice").hidden=false;
           $("ocrFailChoice").scrollIntoView({block:"nearest"});
+          return;
+        }
+        if (result.count===0){
+          endExport();
+          showOcrZeroChoice();
           return;
         }
         buildPdf(snap,result);
@@ -4951,12 +5192,15 @@
     var doc = activeDoc();
     if (!doc || doc.warpMode !== "mesh") return;
     var meshBefore=cloneMesh(doc.mesh), cornersBefore=cloneCorners(doc.corners);
+    var meshDocId=doc.id;
     pushUndo("Grid ratakan lengkungan diatur ulang.",
       function(){
-        doc.mesh=meshBefore; doc.corners=cornersBefore;
-        doc.meshQuadKey=meshQuadKey(doc.corners);
-        doc.revision++; invalidateResult("mesh-undo");
-        syncModeUI(); renderOverlay(); renderDocList(); updateEstimate();
+        var target=state.docs.filter(function(d){ return d.id===meshDocId; })[0];
+        if (!target) return false;
+        target.mesh=meshBefore; target.corners=cornersBefore;
+        target.meshQuadKey=meshQuadKey(target.corners);
+        target.revision++; invalidateResult("mesh-undo");
+        syncActive(); syncModeUI(); renderOverlay(); renderDocList(); updateEstimate();
       });
     manualIntervention();
     var cols = doc.mesh ? doc.mesh.cols : MESH_DEFAULT_COLS;
@@ -4983,7 +5227,7 @@
       var pagesAfter=state.docs.map(function(d){ return docPage(d); }).join(",");
       if (pagesAfter!==pagesBefore || groupingBefore.layout!==state.layout)
         pushUndo("Susunan halaman diubah. Grup halaman sebelumnya bisa dikembalikan.",
-          function(){ restoreGrouping(groupingBefore); });
+          function(){ return restoreGrouping(groupingBefore); });
     });
   });
   document.querySelectorAll("[data-paper]").forEach(function(btn){
@@ -5028,19 +5272,33 @@
     fileInput.value="";
   });
   $("sampleBtn").addEventListener("click",function(){ loadSample(false,true); });
-  $("suggestBtn").addEventListener("click",function(){ runSuggestion(false); });
+  $("suggestBtn").addEventListener("click",function(){
+    if (state.docs.length){
+      var edited=state.docs.some(function(doc){
+        return doc.manual || doc.revision>0 || meshEdited(doc);
+      });
+      if (edited && !window.confirm(
+        "Deteksi ulang akan mengganti posisi sudut dan dapat mengatur ulang grid ratakan lengkungan. Koreksi manual Anda bisa dikembalikan dengan Urungkan setelahnya. Lanjutkan?"))
+        return;
+      pendingRedetectUndo=captureDocs();
+    }
+    runSuggestion(false);
+  });
   function resetCornersTo(corners){
     var docBefore=activeDoc();
     if (docBefore && docBefore.mesh){
       var meshBefore=cloneMesh(docBefore.mesh);
       var cornersBefore=cloneCorners(docBefore.corners);
       var modeBefore=docBefore.warpMode;
+      var resetDocId=docBefore.id;
       pushUndo("Sudut dan grid ratakan lengkungan diatur ulang.",
         function(){
-          docBefore.mesh=meshBefore; docBefore.corners=cornersBefore;
-          docBefore.warpMode=modeBefore;
-          docBefore.meshQuadKey=meshQuadKey(docBefore.corners);
-          docBefore.revision++; invalidateResult("mesh-undo");
+          var target=state.docs.filter(function(d){ return d.id===resetDocId; })[0];
+          if (!target) return false;
+          target.mesh=meshBefore; target.corners=cornersBefore;
+          target.warpMode=modeBefore;
+          target.meshQuadKey=meshQuadKey(target.corners);
+          target.revision++; invalidateResult("mesh-undo");
           syncActive(); syncModeUI(); renderOverlay(); renderDocList();
           updateEstimate();
         });
@@ -5082,6 +5340,7 @@
     var act=btn.dataset.act, i=+btn.dataset.index;
     if (act==="select"){ selectDoc(i); }
     else if (act==="group-up" || act==="group-down"){
+      var groupingBeforeGroupMove=captureGrouping();
       manualIntervention();
       var groups=pageGroups();
       var gi=groups.findIndex(function(g){ return g.page===+btn.dataset.page; });
@@ -5091,6 +5350,8 @@
       groups[gi].items.forEach(function(it){ it.doc.page=pageB; });
       groups[gj].items.forEach(function(it){ it.doc.page=pageA; });
       sortDocsByPage();
+      pushUndo("Urutan halaman grup diubah. Susunan sebelumnya bisa dikembalikan.",
+        function(){ return restoreGrouping(groupingBeforeGroupMove); });
       docsChanged("Urutan halaman grup diubah. Halaman "+pageA+
         " sekarang di urutan "+(gj+1)+". Luruskan lagi untuk memperbarui hasil.");
       focusDocControl('[data-act="'+act+'"][data-page="'+pageB+'"]');
@@ -5117,17 +5378,33 @@
            diputar bersama hasil dokumen ini */
         state.docs[i].revision++;
         state.activeDoc=i;
-        note="Dokumen "+(i+1)+" diputar 90° (total "+state.docs[i].rotation+
+        note="Dokumen "+docLabel(state.docs[i])+" diputar 90° (total "+state.docs[i].rotation+
           "°). Putar lagi bila teks belum tegak, lalu pilih Luruskan.";
       } else if (act==="delete" && state.docs.length>1){
         var deletedDoc=state.docs[i], deletedIndex=i;
         var groupingBeforeDelete=captureGrouping();
         state.docs.splice(i,1);
-        pushUndo("Dokumen "+(deletedIndex+1)+" dihapus.",
+        pushUndo("Dokumen "+docLabel(deletedDoc)+" dihapus.",
           function(){
             if (state.docs.indexOf(deletedDoc)>=0) return;
+            if (state.docs.length>=MAX_DOCS){
+              $("undoText").textContent="Dokumen "+docLabel(deletedDoc)+
+                " belum bisa dikembalikan: sudah ada "+MAX_DOCS+
+                " dokumen (batas maksimum). Hapus satu dokumen dulu, lalu urungkan lagi.";
+              return false;
+            }
+            /* nomor lama mungkin sudah dipakai dokumen baru: beri
+               slot bebas agar identitas dokumen lain tidak berubah */
+            if (state.docs.some(function(d){ return d.label===deletedDoc.label; }))
+              deletedDoc.label=null;
             state.docs.splice(Math.min(deletedIndex,state.docs.length),0,deletedDoc);
-            restoreGrouping(groupingBeforeDelete);
+            ensureDocLabels(state.docs);
+            if (groupingBeforeDelete.order.length===state.docs.length)
+              restoreGrouping(groupingBeforeDelete);
+            else {
+              sortDocsByPage();
+              docsChanged("Dokumen "+docLabel(deletedDoc)+" dikembalikan. Luruskan lagi untuk memperbarui hasil.");
+            }
           });
         if (state.activeDoc>i) state.activeDoc--;
         state.activeDoc=Math.max(0,Math.min(state.docs.length-1,state.activeDoc));
@@ -5149,12 +5426,16 @@
     if (!sel) return;
     var i=+sel.dataset.pageFor, doc=state.docs[i];
     if (!doc) return;
+    var groupingBeforePage=captureGrouping();
     manualIntervention();
     doc.page = sel.value==="new" ? outputPageCount()+1 : +sel.value;
     state.layout="grup"; syncLayoutUI();
     sortDocsByPage();
     var newIndex=state.docs.indexOf(doc);
-    docsChanged("Dokumen "+(newIndex+1)+" sekarang masuk halaman "+
+    pushUndo("Dokumen "+docLabel(doc)+" dipindah ke halaman "+docPage(doc)+
+      ". Susunan halaman sebelumnya bisa dikembalikan.",
+      function(){ return restoreGrouping(groupingBeforePage); });
+    docsChanged("Dokumen "+docLabel(doc)+" sekarang masuk halaman "+
       docPage(doc)+" dari "+outputPageCount()+
       ". Luruskan lagi untuk memperbarui hasil.");
     focusDocControl('select[data-page-for="'+newIndex+'"]');
@@ -5177,10 +5458,11 @@
     var doc=makeDoc(corners,{manual:true,
       page:state.layout==="grup" ? activePage : null});
     state.docs.splice(state.activeDoc+1,0,doc);
+    ensureDocLabels(state.docs);
     state.activeDoc++;
     if (state.layout==="grup") sortDocsByPage();
     else applyLayoutPreset(state.layout);
-    docsChanged("Dokumen "+(state.activeDoc+1)+
+    docsChanged("Dokumen "+docLabel(doc)+
       " ditambah manual. Geser titik sudutnya ke dokumen yang belum terpilih, lalu pilih Luruskan.");
     var main=$("docList").querySelector(
       '[data-act="select"][data-index="'+state.activeDoc+'"]');
@@ -5189,11 +5471,14 @@
   $("addGroupBtn").addEventListener("click",function(){
     var doc=activeDoc();
     if (!doc || state.docs.length<=1) return;
+    var groupingBeforeNewGroup=captureGrouping();
     manualIntervention();
     doc.page=outputPageCount()+1;
     state.layout="grup"; syncLayoutUI();
     sortDocsByPage();
-    docsChanged("Halaman grup baru dibuat. Dokumen "+(state.activeDoc+1)+
+    pushUndo("Halaman grup baru dibuat. Susunan halaman sebelumnya bisa dikembalikan.",
+      function(){ return restoreGrouping(groupingBeforeNewGroup); });
+    docsChanged("Halaman grup baru dibuat. Dokumen "+docLabel(doc)+
       " sekarang di halaman "+docPage(doc)+" dari "+outputPageCount()+
       ". Luruskan lagi untuk memperbarui hasil.");
     focusDocControl('select[data-page-for="'+state.activeDoc+'"]');
@@ -5222,6 +5507,22 @@
     showError("straightenError","Pelurusan dibatalkan.");
   });
   $("pdfNoTextBtn").addEventListener("click",downloadPdfNoText);
+  $("pdfZeroTextBtn").addEventListener("click",function(){
+    $("ocrZeroChoice").hidden=true;
+    if (!resultIsCurrent()){ updateExportUI(); return; }
+    downloadPdfNoText();
+  });
+  $("ocrZeroRetryBtn").addEventListener("click",function(){
+    $("ocrZeroChoice").hidden=true;
+    if (!state.ocrEnabled || !resultIsCurrent()){ updateOcrUI(); return; }
+    state.ocrResult=null; state.ocrStatus="idle";
+    updateOcrUI();
+    downloadPdf();
+  });
+  $("ocrZeroCancelBtn").addEventListener("click",function(){
+    $("ocrZeroChoice").hidden=true;
+    updateExportUI(); updateOcrUI();
+  });
   $("ocrRetryBtn").addEventListener("click",function(){
     $("ocrFailChoice").hidden=true; downloadPdf();
   });
@@ -5231,16 +5532,25 @@
   $("jpgAllBtn").addEventListener("click",downloadAllJpg);
   $("pdfBtn").addEventListener("click",downloadPdf);
   $("pdfBtnMobile").addEventListener("click",downloadPdf);
+  $("jpgBtnMobile").addEventListener("click",downloadJpg);
+  $("saveBtnMobile").addEventListener("click",function(){
+    var first=unsavedDownloads()[0];
+    /* tunda pembaruan UI: href/download harus tetap menunjuk berkas
+       ini selama aksi default browser berjalan */
+    if (first && first.noteClick)
+      setTimeout(function(){ first.noteClick("unduh"); },0);
+  });
   $("pdfSkipOcrBtn").addEventListener("click",skipOcrDownload);
   $("ocrToggle").addEventListener("click",function(){
     state.ocrEnabled = !state.ocrEnabled;
+    $("ocrZeroChoice").hidden=true;
     updateOcrUI();
   });
   $("ocrBtn").addEventListener("click",function(){
     if (state.ocrRunning) return;
-    /* pratinjau teks sekaligus menyalakan opsi PDF berteks, supaya
-       teks yang sudah dikenali tidak tertinggal dari PDF */
-    state.ocrEnabled=true;
+    /* pratinjau TIDAK menyalakan sakelar: hanya sakelar OCR yang
+       menentukan teks ikut disematkan di PDF. Status sesudah
+       pratinjau menyebut itu dengan jelas. */
     if (state.ocrResult){
       var ocrBefore=state.ocrResult, statusBefore=state.ocrStatus;
       pushUndo("Teks dikenali ulang. Hasil teks sebelumnya bisa dikembalikan.",
@@ -5303,6 +5613,7 @@
         mesh:mapMesh(doc.mesh)
       });
       nd.id=doc.id; /* ID halaman stabil melewati putaran foto */
+      nd.label=doc.label;
       if (nd.mesh){
         nd.corners=meshOuterCorners(nd.mesh);
         nd.meshQuadKey=meshQuadKey(nd.corners);
@@ -5342,11 +5653,22 @@
 
   $("undoBtn").addEventListener("click",function(){
     var item=undoStack.pop();
-    $("undoBar").hidden=true;
-    if (item) item.restore();
+    if (!item){ showUndoBar(); return; }
+    /* restore boleh menolak (mis. batas 6 dokumen): entri tidak
+       dikonsumsi, alasannya ditampilkan, bisa dicoba lagi */
+    var textBefore=$("undoText").textContent;
+    if (item.restore()===false){
+      undoStack.push(item);
+      /* pertahankan alasan penolakan yang ditulis restore */
+      if ($("undoText").textContent===textBefore) showUndoBar();
+      else $("undoBar").hidden=false;
+      return;
+    }
+    showUndoBar();
   });
   $("undoDismissBtn").addEventListener("click",function(){
-    $("undoBar").hidden=true;
+    undoStack.pop(); /* tutup = buang entri teratas, tampilkan sebelumnya */
+    showUndoBar();
   });
   window.addEventListener("resize",renderOverlay);
 
