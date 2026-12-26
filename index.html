@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>Pindai &amp; Luruskan Dokumen</title>
-<meta name="description" content="Luruskan foto dokumen dengan Sudut atau Deskew mesh. Simpan sebagai JPG atau PDF dengan pilihan teks OCR bahasa Indonesia dan Inggris." />
+<meta name="description" content="Ubah foto dokumen menjadi PDF atau JPG. Atur sudut untuk meluruskan perspektif, atau gunakan Deskew mesh untuk kertas yang melengkung. Tambahkan dokumen lain dari foto yang sama satu per satu, gabungkan jadi satu halaman atau pisahkan per halaman, lalu unduh dengan teks OCR yang bisa dicari." />
 <style>
   :root{
     --bg:#eef1f6; --surface:#ffffff; --surface-2:#f4f6fa; --ink:#16202e; --muted:#5d6b7d;
@@ -35,18 +35,19 @@
 
   /* ---------- layout ---------- */
   .layout{
-    max-width:1240px; margin:0 auto; padding:14px 14px 26px;
-    display:grid; grid-template-columns:minmax(0,1fr) 348px; gap:16px; align-items:start;
+    max-width:1560px; margin:0 auto; padding:14px 14px 26px;
+    display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:16px; align-items:start;
   }
+  @media (min-width:921px){
+    /* editor + Hasil pindai di kolom utama yang lebar, kontrol di samping */
+    .editor-card{grid-column:1; grid-row:2; min-width:0}
+    .panel{grid-column:2; grid-row:2 / span 2}
+    .result-card{grid-column:1; grid-row:3; min-width:0}
+  }
+  .result-card{scroll-margin-top:14px}
   @media (max-width:920px){
     .layout{grid-template-columns:minmax(0,1fr); padding:10px 10px 96px}
   }
-  .site-footer{
-    grid-column:1/-1; text-align:center; color:var(--muted);
-    font-size:.8rem; line-height:1.6; padding:2px 8px 0;
-  }
-  .site-footer a{color:var(--muted); text-underline-offset:2px}
-  .site-footer a:hover,.site-footer a:focus-visible{color:var(--blue)}
 
   /* ---------- steps ---------- */
   .steps{
@@ -95,15 +96,46 @@
   .stage-wrap{
     background:
       radial-gradient(120% 90% at 50% 0%, var(--stage-2), var(--stage) 70%);
-    padding:22px 18px; display:flex; justify-content:center;
+    padding:14px 12px; display:flex; justify-content:center;
   }
+  /* .stage = viewport zoom (overflow hidden); padding memberi ruang
+     agar handle di sudut foto tidak terpotong separuh saat zoom 100%.
+     Isi foto ada di .stage-inner yang ditransformasi translate+scale. */
   .stage{
-    position:relative; width:min(100%, calc((100dvh - 300px) * var(--ar, .75)));
+    position:relative; overflow:hidden; padding:22px;
+    width:min(100%, calc((100dvh - 230px) * var(--ar, .75) + 44px));
     min-width:min(100%, 260px); touch-action:none; user-select:none; -webkit-user-select:none;
   }
   @media (max-width:920px){
-    .stage{width:min(100%, calc((100dvh - 330px) * var(--ar, .75)))}
+    .stage{width:min(100%, calc((100dvh - 260px) * var(--ar, .75) + 44px)); padding:18px}
   }
+  .stage-inner{position:relative; transform-origin:0 0; will-change:transform}
+  .stage.pan-mode{cursor:grab}
+  .stage.panning{cursor:grabbing}
+  .zoom-bar{
+    display:flex; flex-wrap:wrap; align-items:center; gap:8px;
+    padding:10px 14px; border-top:1px solid var(--line);
+  }
+  .zoom-bar[hidden]{display:none}
+  .zoom-btn{
+    width:44px; height:44px; min-height:44px; flex:none; padding:0;
+    border:1px solid var(--line); border-radius:11px;
+    background:var(--surface-2); color:var(--ink);
+    font-size:1.3rem; font-weight:800; line-height:1;
+  }
+  .zoom-btn:hover:not(:disabled){border-color:var(--blue)}
+  .zoom-pct{
+    min-width:58px; text-align:center; font-weight:800; font-size:.95rem;
+    font-variant-numeric:tabular-nums;
+  }
+  .zoom-bar .btn{min-height:44px}
+  .zoom-bar .btn[aria-pressed="true"]{
+    background:var(--blue-soft); border-color:var(--blue); color:var(--blue-dark);
+  }
+  @media (prefers-color-scheme: dark){
+    .zoom-bar .btn[aria-pressed="true"]{color:#9dc2ff}
+  }
+  .zoom-hint{flex:1 1 180px; color:var(--muted); font-size:.8rem; line-height:1.45}
   .stage canvas.src{
     display:block; width:100%; height:auto; border-radius:4px;
     box-shadow:0 14px 44px rgba(0,0,0,.55);
@@ -134,34 +166,37 @@
     position:absolute; z-index:5; padding:0; border:0; background:transparent;
     transform:translate(-50%,-50%); touch-action:none; -webkit-tap-highlight-color:transparent;
   }
-  .handle.corner{width:44px;height:44px;min-height:44px}
+  .handle.corner{width:calc(44px/var(--zoom,1));height:calc(44px/var(--zoom,1));min-height:calc(44px/var(--zoom,1))}
   .handle.corner::after{
-    content:""; position:absolute; left:50%; top:50%; width:27px; height:27px;
+    content:""; position:absolute; left:50%; top:50%;
+    width:calc(27px/var(--zoom,1)); height:calc(27px/var(--zoom,1));
     transform:translate(-50%,-50%); border-radius:50%;
-    background:#fff; border:3.5px solid var(--blue);
+    background:#fff; border:calc(3.5px/var(--zoom,1)) solid var(--blue);
     box-shadow:0 2px 10px rgba(0,0,0,.45);
   }
-  .handle.corner:active::after{background:var(--blue-soft); width:31px; height:31px}
-  .handle.edge-h{width:52px;height:44px;min-height:44px}
+  .handle.corner:active::after{background:var(--blue-soft); width:calc(31px/var(--zoom,1)); height:calc(31px/var(--zoom,1))}
+  .handle.edge-h{width:calc(52px/var(--zoom,1));height:calc(40px/var(--zoom,1));min-height:calc(40px/var(--zoom,1))}
   .handle.edge-h::after{
-    content:""; position:absolute; left:50%; top:50%; width:36px; height:15px;
+    content:""; position:absolute; left:50%; top:50%;
+    width:calc(36px/var(--zoom,1)); height:calc(15px/var(--zoom,1));
     transform:translate(-50%,-50%) rotate(var(--rot,0deg)); border-radius:999px;
-    background:#fff; border:3px solid var(--blue);
+    background:#fff; border:calc(3px/var(--zoom,1)) solid var(--blue);
     box-shadow:0 2px 10px rgba(0,0,0,.45);
   }
   .handle.edge-h:active::after{background:var(--blue-soft)}
   .handle:focus-visible{outline:3px solid #fff; outline-offset:2px; border-radius:50%; box-shadow:0 0 0 6px var(--blue)}
   /* titik mesh: target sentuh 48px, visual lebih kecil supaya grid terbaca */
-  .handle.mesh{width:48px;height:48px;min-height:48px;z-index:6}
+  .handle.mesh{width:calc(48px/var(--zoom,1));height:calc(48px/var(--zoom,1));min-height:calc(48px/var(--zoom,1));z-index:6}
   .handle.mesh::after{
-    content:""; position:absolute; left:50%; top:50%; width:20px; height:20px;
+    content:""; position:absolute; left:50%; top:50%;
+    width:calc(20px/var(--zoom,1)); height:calc(20px/var(--zoom,1));
     transform:translate(-50%,-50%); border-radius:50%;
-    background:#fff; border:3px solid var(--blue);
+    background:#fff; border:calc(3px/var(--zoom,1)) solid var(--blue);
     box-shadow:0 2px 10px rgba(0,0,0,.45);
   }
-  .handle.mesh.boundary::after{width:24px;height:24px;border-width:3.5px}
-  .handle.mesh.selected::after{background:var(--blue); border-color:#fff; width:26px; height:26px}
-  .handle.mesh:active::after{background:var(--blue-soft); width:28px; height:28px}
+  .handle.mesh.boundary::after{width:calc(24px/var(--zoom,1));height:calc(24px/var(--zoom,1));border-width:calc(3.5px/var(--zoom,1))}
+  .handle.mesh.selected::after{background:var(--blue); border-color:#fff; width:calc(26px/var(--zoom,1)); height:calc(26px/var(--zoom,1))}
+  .handle.mesh:active::after{background:var(--blue-soft); width:calc(28px/var(--zoom,1)); height:calc(28px/var(--zoom,1))}
 
   .loupe{
     position:absolute; z-index:9; width:132px; height:132px; border-radius:50%;
@@ -255,7 +290,7 @@
     padding:14px; display:flex; justify-content:center; position:relative;
   }
   .result-wrap canvas{
-    display:block; max-width:100%; height:auto; max-height:440px; width:auto; min-width:0;
+    display:block; max-width:100%; height:auto; max-height:min(72dvh, 900px); width:auto; min-width:0;
     background:#fff; box-shadow:0 8px 26px rgba(18,32,54,.22); border-radius:2px;
   }
   .card,.panel,.result-wrap{min-width:0}
@@ -334,12 +369,15 @@
   }
   .stage svg .inactive-shape{fill:rgba(255,255,255,.07); stroke-width:2px; vector-effect:non-scaling-stroke; stroke-linejoin:round; stroke-dasharray:7 5}
   .doc-label{
-    position:absolute; z-index:4; width:26px; height:26px; border-radius:50%;
-    display:grid; place-items:center; color:#fff; font-size:.8rem; font-weight:800;
+    position:absolute; z-index:4;
+    width:calc(26px/var(--zoom,1)); height:calc(26px/var(--zoom,1)); border-radius:50%;
+    display:grid; place-items:center; color:#fff;
+    font-size:calc(.8rem/var(--zoom,1)); font-weight:800;
     transform:translate(-50%,-50%); pointer-events:none;
-    box-shadow:0 2px 8px rgba(0,0,0,.5); border:2px solid rgba(255,255,255,.85);
+    box-shadow:0 2px 8px rgba(0,0,0,.5);
+    border:calc(2px/var(--zoom,1)) solid rgba(255,255,255,.85);
   }
-  .doc-label.active{width:30px;height:30px;border-color:#fff}
+  .doc-label.active{width:calc(30px/var(--zoom,1));height:calc(30px/var(--zoom,1));border-color:#fff}
   .doc-block{margin-top:14px; border-top:1px solid var(--line); padding-top:12px}
   .doc-head{display:flex; align-items:baseline; gap:8px; margin-bottom:6px}
   .doc-head h3{margin:0; font-size:.92rem; font-weight:800}
@@ -384,65 +422,14 @@
   .page-nav .icon-btn{border-color:var(--line); background:var(--surface-2)}
   .page-nav span{font-weight:700; font-size:.88rem; min-width:130px; text-align:center}
   .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-
-  /* Ukuran kontrol dan kontras */
-  :root{--action:#1f63d8; --action-hover:#194fad; --focus:#1559bc}
-  @media (prefers-color-scheme:dark){
-    :root{--focus:#9dc2ff}
-  }
-  :focus-visible{outline:3px solid var(--focus); outline-offset:2px}
-  .empty-stage:focus-visible{outline-color:#fff;outline-offset:-6px}
-  .btn,.mesh-tools .btn,.segmented button,.doc-page select,.icon-btn,summary{min-height:44px}
-  .icon-btn{width:44px}
-  .btn{white-space:normal; line-height:1.35}
-  .btn.grow{flex:1 1 auto}
-  .btn.primary,.btn.primary:disabled,.step.active .n,.switch[aria-checked="true"]{
-    background:var(--action); border-color:var(--action)
-  }
-  .btn.primary:enabled:hover,a.btn.primary:hover{background:var(--action-hover)}
-  .switch{border-color:var(--muted)}
-  .switch::before{content:"";position:absolute;inset:-8px 0}
-  .segmented button[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--blue)}
-  .card h2{font-size:1rem;color:var(--ink);text-transform:none;letter-spacing:normal;margin-bottom:12px}
-  .field{margin-bottom:16px}
-  .note,.field .hint,.ocr-row .ocr-label small,.doc-text small,.editor-foot,.suggest-status,.mode-status{
-    font-size:.875rem;line-height:1.5
-  }
-  .note b,.hint b{color:var(--ink)}
-  .doc-head,.doc-group-head{flex-wrap:wrap}
-  .doc-head{gap:2px 8px}
-  .page-nav span{min-width:0}
-  .editor-head{flex-wrap:wrap;gap:4px 10px}
-  .file-meta{margin-left:auto}
-  .stage:has(.empty-stage:not([hidden])){width:100%;touch-action:pan-y}
-  .stage:has(.empty-stage:not([hidden])) canvas.src{height:clamp(240px,40dvh,420px);box-shadow:none}
-  .empty-stage{padding:18px;gap:12px;background:rgba(157,194,255,.04)}
-  .empty-stage:hover{border-color:#9dc2ff}
-  .empty-stage b{font-size:1.15rem;color:#fff}
-  .empty-stage span{color:#c2d0e4}
-  .privacy{background:var(--surface-2);padding-bottom:4px}
-  .privacy ul{padding-left:20px;margin:8px 0 12px}
-  summary{padding:11px 0;cursor:pointer;color:var(--focus);font-weight:700}
-  @media(max-width:920px){
-    .layout{gap:12px}
-    :focus-visible{scroll-margin-bottom:120px}
-  }
-  @media(max-width:480px){
-    .steps{justify-content:space-between}
-    .step{white-space:normal}
-    .step-sep{flex:0 1 10px}
-    .step .n{flex:none}
-    .stage-wrap{padding:20px}
-    .action-bar .btn{font-size:.9rem;padding:11px 6px}
-  }
-  @media (prefers-reduced-motion: reduce){ *,*::after{transition:none !important} .btn:active{transform:none} }
+  @media (prefers-reduced-motion: reduce){ *{transition:none !important} }
 </style>
 </head>
 <body>
 <main class="layout">
   <h1 class="sr-only">Pindai &amp; Luruskan Dokumen</h1>
 
-  <div class="steps" role="group" aria-label="Langkah pemindaian">
+  <div class="steps" aria-label="Langkah">
     <span class="step active" id="step1" aria-current="step"><span class="n">1</span> Atur sudut</span>
     <span class="step-sep"></span>
     <span class="step" id="step2"><span class="n">2</span> Luruskan</span>
@@ -453,17 +440,18 @@
   <!-- ===== Editor ===== -->
   <section class="editor-card" id="editorCard" aria-label="Editor sudut dokumen">
     <div class="editor-head">
-      <span class="file-name" id="fileName">Pindai &amp; Luruskan Dokumen</span>
-      <span class="chip" id="sampleChip" hidden>FOTO CONTOH</span>
+      <span class="file-name" id="fileName">Belum ada foto</span>
+      <span class="chip" id="sampleChip" hidden>Foto contoh</span>
       <span class="file-meta" id="fileMeta"></span>
     </div>
     <div class="stage-wrap">
       <div class="stage" id="stage" style="--ar:1.333">
+       <div class="stage-inner" id="stageInner">
         <canvas class="src" id="srcCanvas" width="1200" height="900"></canvas>
         <button class="empty-stage" id="emptyStage" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
           <b>Pilih foto dokumen</b>
-          <span>Atau seret foto ke sini, tempel dari papan klip, atau coba foto contoh.</span>
+          <span>Ketuk untuk memilih foto, seret gambar ke sini, atau tempel dari clipboard.</span>
         </button>
         <svg class="overlay" id="overlay" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           <path class="dim" id="dimPath" d=""></path>
@@ -480,15 +468,24 @@
           <polygon class="mesh-outer" id="meshOuter" points="" hidden></polygon>
         </svg>
         <!-- handles injected by JS -->
+       </div>
         <div class="loupe" id="loupe" aria-hidden="true">
           <canvas id="loupeCanvas" width="264" height="264"></canvas>
           <div class="cross"></div><div class="dot"></div>
         </div>
       </div>
     </div>
+    <div class="zoom-bar" id="zoomBar" role="group" aria-label="Kontrol tampilan foto" hidden>
+      <button class="zoom-btn" id="zoomOutBtn" type="button" aria-label="Perkecil tampilan foto">−</button>
+      <span class="zoom-pct" id="zoomPct">100%</span>
+      <button class="zoom-btn" id="zoomInBtn" type="button" aria-label="Perbesar tampilan foto">+</button>
+      <button class="btn" id="zoomResetBtn" type="button" aria-label="Paskan foto ke tampilan">Pas</button>
+      <button class="btn" id="panModeBtn" type="button" aria-pressed="false">Geser tampilan</button>
+      <span class="zoom-hint">Cubit foto untuk memperbesar atau memperkecil. Saat diperbesar, seret area kosong untuk menggeser, atau aktifkan Geser tampilan.</span>
+    </div>
     <div class="mode-bar" id="modeBar" hidden>
       <div class="segmented warp-seg" role="group" aria-label="Koreksi geometri dokumen terpilih">
-        <button type="button" data-warp-mode="perspektif" aria-pressed="true">Sudut</button>
+        <button type="button" data-warp-mode="perspektif" aria-pressed="true">Atur sudut</button>
         <button type="button" data-warp-mode="mesh" aria-pressed="false">Deskew mesh</button>
       </div>
       <p class="mode-status" id="modeStatus" aria-live="polite"></p>
@@ -498,22 +495,11 @@
         <button class="btn" id="meshRemoveRowBtn" type="button">− Baris</button>
         <button class="btn" id="meshAddColBtn" type="button">+ Kolom</button>
         <button class="btn" id="meshRemoveColBtn" type="button">− Kolom</button>
-        <button class="btn" id="meshResetBtn" type="button">Atur ulang deskew mesh</button>
+        <button class="btn" id="meshResetBtn" type="button">Atur ulang grid</button>
       </div>
     </div>
-    <div class="editor-foot" id="editorFoot">Atur sudut tiap dokumen, pilih <b>Luruskan</b>, lalu unduh PDF atau JPG.</div>
-    <div class="editor-foot" id="editorFootLoaded" hidden>Untuk kertas melengkung, gunakan <b>Deskew mesh</b>. Setiap dokumen punya pengaturan sendiri.<br>Tekan <b>Tab</b> untuk memilih titik, lalu geser dengan tombol panah. Tahan <b>Shift</b> untuk langkah lebih besar.</div>
-    <div class="editor-foot privacy">
-      <b>Privasi foto</b> · Foto diproses di browser pada perangkat ini. Foto tidak pernah diunggah atau disimpan dalam cache.
-      <details>
-        <summary>Kapan perlu internet?</summary>
-        Saat pertama kali diperlukan, browser mengunduh komponen berikut dari CDN dan menyimpannya dalam cache perangkat.
-        <ul>
-          <li>OpenCV.js (sekitar 10 MB) untuk <b>Deteksi ulang</b> atau <b>Tambah dokumen</b>.</li>
-          <li>Tesseract.js dan data bahasa (sekitar 19 MB) untuk OCR.</li>
-        </ul>
-      </details>
-    </div>
+    <div class="editor-foot" id="editorFoot">Pilih foto dokumen untuk mulai, atau pakai contoh untuk mencoba.</div>
+    <div class="editor-foot" id="editorFootLoaded" hidden><b>Atur sudut</b>: geser empat titik ke sudut dokumen untuk meluruskan perspektifnya. <b>Deskew mesh</b>: geser titik grid mengikuti lengkungan kertas agar ikut diratakan. Setiap dokumen punya titik sudut dan grid sendiri. Hasilnya tetap halaman persegi panjang. Dengan keyboard: tekan Tab untuk memilih titik, lalu gunakan tombol panah (Shift untuk langkah lebih besar). Perbesar tampilan dengan tombol + dan − atau cubit foto; tombol Pas mengembalikan tampilan penuh.</div>
   </section>
 
   <!-- ===== Panel ===== -->
@@ -525,12 +511,14 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
           Pilih foto
         </button>
-        <button class="btn" id="sampleBtn" type="button">Coba foto contoh</button>
+        <button class="btn" id="sampleBtn" type="button">Pakai contoh</button>
         <button class="btn" id="rotateBtn" type="button" disabled aria-label="Putar foto 90 derajat">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
           Putar 90°
         </button>
       </div>
+      <p class="note">Foto Anda tetap di perangkat ini dan tidak diunggah.</p>
+      <p class="note">Anda juga bisa menyeret gambar ke editor atau menempelnya dari clipboard.</p>
       <p class="error" id="photoError" role="alert" hidden></p>
       <input class="sr-only" type="file" id="fileInput" accept="image/*,.heic,.heif" tabindex="-1" aria-hidden="true">
     </div>
@@ -543,44 +531,44 @@
           <span id="suggestLabel">Deteksi ulang</span>
         </button>
       </div>
-      <p class="suggest-status" id="suggestStatus" aria-live="polite"><span class="dot"></span><span id="suggestStatusText">Deteksi awal memilih satu dokumen dalam foto.</span></p>
-      <p class="note"><b>Deteksi ulang</b> memeriksa kembali sudut tanpa mengubah jumlah dokumen.</p>
+      <p class="suggest-status" id="suggestStatus" aria-live="polite"><span class="dot"></span><span id="suggestStatusText">Pilih foto untuk mendeteksi sudut dokumen.</span></p>
+      <p class="note">Deteksi awal memilih satu dokumen. Gunakan <b>Tambah dokumen</b> untuk mencari dokumen lain satu per satu; <b>Deteksi ulang</b> tidak menambah dokumen. Foto pertama dideteksi langsung di halaman ini. Saat Deteksi ulang atau Tambah dokumen pertama kali digunakan, komponen deteksi OpenCV.js (sekitar 10 MB) diunduh sekali lalu disimpan di cache perangkat. Foto Anda tetap di perangkat ini, tidak diunggah, dan tidak disimpan di cache.</p>
       <div class="btn-row" style="margin-top:12px">
         <button class="btn grow" id="resetBtn" type="button" disabled>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.64-6.36"/><path d="M3 3v6h6"/></svg>
-          <span id="resetLabel">Kembalikan sudut awal</span>
+          <span id="resetLabel">Atur ulang sudut</span>
         </button>
         <button class="btn grow" id="fullBtn" type="button" disabled>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></svg>
-          Pilih seluruh foto
+          Pakai seluruh foto
         </button>
       </div>
       <div class="doc-block">
         <div class="doc-head"><h3>Dokumen dalam foto</h3><span id="docCountNote"></span></div>
-        <p class="note" style="margin-top:0"><b>Tambah dokumen</b> mencari satu dokumen lagi setiap kali ditekan (maksimal 6). Jika tidak ditemukan, pilih <b>Tambah manual</b>.</p>
+        <p class="note" style="margin-top:0">Setiap dokumen punya titik sudut sendiri. <b>Tambah dokumen</b> mencari satu dokumen lain di foto yang sama. Jika tidak ditemukan, gunakan <b>Tambah manual</b>. Urutan daftar ini menentukan urutan halaman dan susunan di dalam halaman. Dokumen dengan nomor halaman yang sama digabungkan dalam satu halaman.</p>
         <div class="doc-list" id="docList" aria-label="Daftar dokumen dalam foto"></div>
         <div class="btn-row">
-          <button class="btn grow" id="addDocBtn" type="button" disabled>+ Tambah dokumen</button>
+          <button class="btn grow" id="addDocBtn" type="button" disabled>Tambah dokumen</button>
           <button class="btn grow" id="addManualBtn" type="button" disabled>Tambah manual</button>
-          <button class="btn grow" id="addGroupBtn" type="button" disabled>+ Halaman grup baru</button>
+          <button class="btn grow" id="addGroupBtn" type="button" disabled>Halaman grup baru</button>
         </div>
-        <p class="note">Urutan daftar menentukan susunan dokumen. <b>Halaman grup baru</b> memindahkan dokumen terpilih ke halaman baru di akhir.</p>
+        <p class="note">Halaman grup baru memindahkan dokumen terpilih ke halaman tersendiri di urutan terakhir. Putar dokumen jika teksnya menyamping.</p>
       </div>
     </div>
 
     <div class="card">
-      <h2>Pengaturan hasil</h2>
+      <h2>Pengaturan keluaran</h2>
       <div class="field">
         <label id="layoutLabel">Tata letak hasil</label>
         <div class="segmented stack" role="group" aria-labelledby="layoutLabel">
           <button type="button" data-layout="per-page" aria-pressed="true">Satu dokumen per halaman</button>
-          <button type="button" data-layout="combined" aria-pressed="false">Gabung jadi satu halaman</button>
+          <button type="button" data-layout="combined" aria-pressed="false">Gabungkan jadi satu halaman</button>
           <button type="button" data-layout="grup" aria-pressed="false">Grup halaman</button>
         </div>
-        <div class="hint" id="layoutHint">Setiap dokumen menjadi satu halaman.</div>
+        <div class="hint" id="layoutHint">Tiap dokumen menjadi halaman PDF sendiri.</div>
       </div>
       <div class="field">
-        <label id="paperLabel">Ukuran halaman</label>
+        <label id="paperLabel">Ukuran kertas</label>
         <div class="segmented wrap" role="group" aria-labelledby="paperLabel">
           <button type="button" data-paper="a4" aria-pressed="true">A4</button>
           <button type="button" data-paper="a5" aria-pressed="false">A5</button>
@@ -588,7 +576,7 @@
           <button type="button" data-paper="legal" aria-pressed="false">Legal</button>
           <button type="button" class="wide" data-paper="native" aria-pressed="false">Sesuai dokumen</button>
         </div>
-        <div class="hint"><b>Sesuai dokumen</b> mengikuti bentuk dokumen terbesar tanpa tepi putih. Sisi panjangnya setara A4. Dokumen lain mengikuti skala yang sama.</div>
+        <div class="hint">Sesuai dokumen: halaman mengikuti bentuk dokumen terbesar tanpa tepi putih. Sisi terpanjangnya setara sisi panjang A4.</div>
       </div>
       <div class="field">
         <label id="dpiLabel">Resolusi (DPI)</label>
@@ -598,7 +586,7 @@
           <button type="button" data-dpi="300" aria-pressed="true">300</button>
           <button type="button" data-dpi="400" aria-pressed="false">400</button>
         </div>
-        <div class="hint" id="dpiHint">DPI yang lebih tinggi menghasilkan lebih banyak piksel.</div>
+        <div class="hint" id="dpiHint">Semakin tinggi DPI, semakin banyak piksel pada halaman hasil.</div>
       </div>
       <div class="field">
         <label id="orientLabel">Orientasi halaman</label>
@@ -606,7 +594,7 @@
           <button type="button" id="orientPortrait" aria-pressed="true">Tegak</button>
           <button type="button" id="orientLandscape" aria-pressed="false">Mendatar</button>
         </div>
-        <div class="hint">Orientasi mengikuti susunan dokumen kecuali jika dipilih manual.</div>
+        <div class="hint">Jika belum dipilih manual, orientasi mengikuti susunan dokumen di setiap halaman.</div>
       </div>
       <div class="field">
         <label id="filterLabel">Filter</label>
@@ -615,7 +603,7 @@
           <button type="button" data-filter="dokumen" aria-pressed="false">Dokumen</button>
           <button type="button" data-filter="bw" aria-pressed="false">Hitam putih</button>
         </div>
-        <div class="hint"><b>Dokumen</b> memakai gradasi abu-abu berkontras tinggi. <b>Hitam putih</b> menentukan ambang secara otomatis.</div>
+        <div class="hint">Dokumen: abu-abu dengan kontras tinggi. Hitam putih: batas hitam dan putih ditentukan otomatis.</div>
       </div>
       <div class="estimate" id="outputEstimate" aria-live="polite"></div>
     </div>
@@ -630,31 +618,32 @@
       <button class="btn" id="warpCancelBtn" type="button">Batalkan</button>
     </div>
 
-    <div class="card" id="resultCard">
-      <h2>Hasil pindai</h2>
+  </aside>
+    <section class="card result-card" id="resultCard" aria-label="Hasil pindai">
+      <h2 id="resultHeading" tabindex="-1">Hasil pindai</h2>
       <div class="page-nav" id="pageNav" hidden>
         <button class="icon-btn" id="pagePrevBtn" type="button" aria-label="Halaman sebelumnya">←</button>
         <span id="pageLabel"></span>
         <button class="icon-btn" id="pageNextBtn" type="button" aria-label="Halaman berikutnya">→</button>
       </div>
       <div class="result-wrap">
-        <span class="stale" id="staleBadge" hidden>Sudut berubah. Luruskan lagi.</span>
-        <div class="result-empty" id="resultEmpty">Pilih <b>Luruskan</b> untuk melihat hasil.</div>
+        <span class="stale" id="staleBadge" hidden>Pengaturan berubah. Luruskan lagi.</span>
+        <div class="result-empty" id="resultEmpty">Hasil pindai muncul di sini setelah Anda memilih <b>Luruskan</b>.</div>
         <canvas id="a4Canvas" width="1" height="1" hidden></canvas>
       </div>
       <div class="ocr-row">
-        <span class="ocr-label" id="ocrToggleLabel">Sertakan teks (OCR)
-          <small>Tambahkan lapisan teks bahasa Indonesia dan Inggris agar teks dalam PDF bisa dicari dan disalin.</small>
+        <span class="ocr-label" id="ocrToggleLabel">Kenali teks (OCR)
+          <small>Teks dikenali lalu disematkan di PDF pada posisinya, sehingga bisa dicari dan disalin. Saat pertama digunakan, komponen OCR Tesseract.js untuk bahasa Indonesia dan Inggris (sekitar 19 MB) diunduh sekali lalu disimpan di cache perangkat. Foto Anda tetap di perangkat ini, tidak diunggah, dan tidak disimpan di cache.</small>
         </span>
         <button class="switch" id="ocrToggle" type="button" role="switch" aria-checked="false" aria-labelledby="ocrToggleLabel"></button>
       </div>
       <div class="btn-row" style="margin-top:10px">
-        <button class="btn grow" id="ocrBtn" type="button" disabled>Kenali teks sekarang</button>
+        <button class="btn grow" id="ocrBtn" type="button" disabled>Kenali teks</button>
       </div>
       <p class="ocr-status" id="ocrStatus" aria-live="polite" hidden></p>
       <div class="ocr-progress" id="ocrProgress" hidden><div class="bar" id="ocrProgressBar"></div></div>
       <details class="ocr-text" id="ocrTextWrap" hidden>
-        <summary>Lihat teks hasil OCR</summary>
+        <summary>Lihat teks OCR</summary>
         <pre id="ocrText"></pre>
         <button class="btn" id="ocrCopyBtn" type="button">Salin teks</button>
       </details>
@@ -669,36 +658,29 @@
         </button>
       </div>
       <div class="btn-row" style="margin-top:8px">
-        <button class="btn grow" id="jpgAllBtn" type="button" disabled hidden>Siapkan semua JPG (per halaman)</button>
+        <button class="btn grow" id="jpgAllBtn" type="button" disabled hidden>Siapkan semua JPG</button>
       </div>
       <div id="ocrFailChoice" hidden style="margin-top:10px">
-        <p class="error" role="alert">PDF belum diunduh. Coba lagi atau lanjutkan tanpa teks OCR.</p>
+        <p class="error" role="alert">Teks gagal dikenali, jadi PDF belum dibuat. Unduh PDF tanpa teks, atau coba kenali teks lagi.</p>
         <div class="btn-row" style="margin-top:8px">
-          <button class="btn grow" id="pdfNoTextBtn" type="button">Unduh PDF tanpa teks</button>
-          <button class="btn grow" id="ocrRetryBtn" type="button">Coba OCR lagi</button>
+          <button class="btn grow" id="pdfNoTextBtn" type="button">Unduh tanpa teks</button>
+          <button class="btn grow" id="ocrRetryBtn" type="button">Kenali teks lagi</button>
         </div>
       </div>
       <div id="ocrWaitChoice" hidden style="margin-top:10px">
-        <p class="ocr-status">Menunggu OCR selesai. Untuk langsung mengunduh PDF, lewati OCR.</p>
+        <p class="ocr-status">Menunggu pengenalan teks selesai sebelum PDF dibuat. Jika terlalu lama, Anda bisa mengunduh PDF tanpa teks.</p>
         <div class="btn-row" style="margin-top:8px">
-          <button class="btn grow" id="pdfSkipOcrBtn" type="button">Lewati OCR, unduh PDF tanpa teks</button>
+          <button class="btn grow" id="pdfSkipOcrBtn" type="button">Unduh tanpa teks</button>
         </div>
       </div>
       <p class="error" id="downloadError" role="alert" hidden></p>
       <div id="downloadReady" hidden style="margin-top:12px">
         <p class="ocr-status" id="downloadReadyText" aria-live="polite"></p>
         <div id="downloadList"></div>
-        <p class="note">Ketuk <b>Unduh berkas</b> untuk menyimpannya, atau <b>Buka dokumen</b> untuk menampilkannya di tab baru.</p>
-        <p class="note">Jika kedua tombol tidak berfungsi, buka halaman ini langsung di Firefox, di luar aplikasi lain. Lalu coba unduh lagi.</p>
+        <p class="note">Ketuk <b>Unduh berkas</b> untuk menyimpan, atau <b>Buka dokumen</b> untuk melihatnya di tab baru.</p>
+        <p class="note">Jika kedua tombol tidak bereaksi, aplikasi yang menampilkan halaman ini mungkin memblokir unduhan. Buka halaman ini langsung di Firefox, lalu coba lagi.</p>
       </div>
-    </div>
-  </aside>
-
-  <footer class="site-footer">
-    © 2026 Maxi (makusi.dev) ·
-    <a href="LICENSE">MIT License</a> ·
-    <a href="NOTICE">NOTICE</a>
-  </footer>
+  </section>
 </main>
 
 <div class="action-bar">
@@ -711,7 +693,8 @@
 (function(){
   "use strict";
   var $ = function(id){ return document.getElementById(id); };
-  var stage = $("stage"), srcCanvas = $("srcCanvas"), a4Canvas = $("a4Canvas");
+  var stage = $("stage"), stageInner = $("stageInner"),
+      srcCanvas = $("srcCanvas"), a4Canvas = $("a4Canvas");
   var loupe = $("loupe"), loupeCanvas = $("loupeCanvas");
   var fileInput = $("fileInput");
 
@@ -854,10 +837,10 @@
     var hint = $("layoutHint");
     if (hint) hint.textContent =
       state.layout === "combined"
-        ? "Dokumen mendatar disusun dari atas ke bawah, dokumen tegak berdampingan. Proporsi tetap sama."
+        ? "Semua dokumen disusun dalam satu halaman dengan skala seragam, tanpa mengubah proporsi. Lembar mendatar bertumpuk ke bawah; lembar tegak berdampingan."
         : state.layout === "grup"
-          ? "Pilih nomor halaman di daftar dokumen. Dokumen bernomor halaman sama akan digabung."
-          : "Setiap dokumen menjadi satu halaman.";
+          ? "Atur nomor halaman setiap dokumen di daftar. Nomor yang sama digabungkan dalam satu halaman; grup lain menjadi halaman terpisah."
+          : "Setiap dokumen menjadi halaman PDF sendiri.";
   }
   function applyLayoutPreset(layout){
     state.layout = layout;
@@ -1027,7 +1010,7 @@
   function validateMesh(mesh){
     if (!mesh || !mesh.points || mesh.cols < 2 || mesh.rows < 2 ||
         mesh.points.length !== mesh.cols*mesh.rows)
-      return {ok:false, msg:"Deskew mesh belum lengkap. Atur ulang deskew mesh dari sudut dokumen."};
+      return {ok:false, msg:"Deskew mesh belum lengkap. Atur ulang grid dari sudut dokumen."};
     var sw = srcCanvas.width || 1000, sh = srcCanvas.height || 1000;
     var i, q;
     for (i = 0; i < mesh.points.length; i++){
@@ -1056,14 +1039,14 @@
         for (i = 0; i < 4; i++){
           if (Math.hypot(edges[i][1].x-edges[i][0].x,
                          edges[i][1].y-edges[i][0].y) < 6)
-            return {ok:false, msg:"Sel grid terlalu sempit. Renggangkan titik yang berdekatan."};
+            return {ok:false, msg:"Ada sel deskew mesh yang terlalu sempit. Jauhkan titik grid yang berdekatan."};
         }
         var samples = [[0,0],[1,0],[1,1],[0,1],[0.5,0.5]];
         for (i = 0; i < samples.length; i++){
           var jac = meshCellJacobian(pa, pb, pe, pd,
             samples[i][0], samples[i][1]);
           if (!isFinite(jac) || jac*sign < minJac)
-            return {ok:false, msg:"Sel grid terlipat atau terbalik. Geser titik agar garis sel tidak menyilang."};
+            return {ok:false, msg:"Ada sel deskew mesh yang terlipat atau terbalik. Geser titik grid sampai tiap sel tetap mengelilingi areanya tanpa menyilang."};
         }
       }
     }
@@ -1126,18 +1109,18 @@
       var meshCheck = validateMesh(doc.mesh);
       if (!meshCheck.ok){
         setModeStatus(meshCheck.msg +
-          " Perbaiki grid sebelum mengunduh.", true);
+          " Dokumen ini belum bisa diekspor sampai grid Deskew mesh valid.", true);
         return;
       }
       setModeStatus("Deskew mesh " + doc.mesh.cols + "×" +
         doc.mesh.rows + " untuk dokumen " + (state.activeDoc+1) +
-        ". Geser titik grid mengikuti " +
-        "lengkungan kertas.", false);
+        ": geser titik grid mengikuti lengkungan kertas agar ikut " +
+        "diratakan. Hasilnya tetap persegi panjang.", false);
       return;
     }
-    setModeStatus("Dokumen " +
-      (state.activeDoc+1) + ". Geser keempat titik " +
-      "ke sudut kertas.", false);
+    setModeStatus("Atur sudut dokumen " + (state.activeDoc+1) +
+      " untuk meluruskan perspektifnya. Gunakan Deskew mesh jika " +
+      "kertasnya melengkung. Hasilnya tetap persegi panjang.", false);
   }
   function syncModeUI(){
     var doc = activeDoc();
@@ -1234,7 +1217,7 @@
         var headCount = document.createElement("span");
         headCount.className = "gh-count";
         headCount.textContent = g.size > 1
-          ? g.size + " dokumen digabung" : "1 dokumen";
+          ? g.size + " dokumen digabungkan" : "1 dokumen";
         head.appendChild(headTitle); head.appendChild(headCount);
         [["group-up","↑","Naikkan urutan halaman " + g.page, g.groupIndex === 0],
          ["group-down","↓","Turunkan urutan halaman " + g.page,
@@ -1299,7 +1282,7 @@
         sel.appendChild(opt);
       }
       var newOpt = document.createElement("option");
-      newOpt.value = "new"; newOpt.textContent = "+ Halaman baru";
+      newOpt.value = "new"; newOpt.textContent = "Halaman baru";
       sel.appendChild(newOpt);
       pageLabel.appendChild(sel);
       item.appendChild(pageLabel);
@@ -1332,7 +1315,7 @@
       : "";
     $("addDocBtn").disabled = n === 0 || n >= MAX_DOCS || state.addDetecting;
     $("addDocBtn").textContent = state.addDetecting
-      ? "Mencari dokumen lain…" : "+ Tambah dokumen";
+      ? "Mencari dokumen lain…" : "Tambah dokumen";
     $("addManualBtn").disabled = n === 0 || n >= MAX_DOCS || state.addDetecting;
     var active = activeDoc();
     var activeGroup = active ? groups.filter(function(gr){
@@ -1392,7 +1375,7 @@
     $("pdfBtn").disabled=!ok; $("jpgBtn").disabled=!ok; $("pdfBtnMobile").disabled=!ok;
     var pages = state.snapshot ? state.snapshot.pages.length : outputPageCount();
     $("pdfLabel").textContent = pages > 1 ? "Unduh PDF (" + pages + " halaman)" : "Unduh PDF";
-    $("jpgLabel").textContent = pages > 1 ? "Unduh JPG halaman ini" : "Unduh JPG";
+    $("jpgLabel").textContent = pages > 1 ? "Unduh JPG ini" : "Unduh JPG";
     var jpgAll = $("jpgAllBtn");
     jpgAll.hidden = !(state.snapshot && state.snapshot.pages.length > 1);
     jpgAll.disabled = !ok;
@@ -1426,12 +1409,12 @@
     ch.type="button"; ch.className="handle corner";
     ch.setAttribute("aria-label","Titik sudut "+cornerNames[i]+". Gunakan tombol panah untuk menggeser, Shift untuk langkah besar.");
     ch.dataset.kind="corner"; ch.dataset.index=i; ch.hidden=true;
-    stage.appendChild(ch); cornerHandles.push(ch);
+    stageInner.appendChild(ch); cornerHandles.push(ch);
     var eh = document.createElement("button");
     eh.type="button"; eh.className="handle edge-h";
     eh.setAttribute("aria-label","Tepi "+edgeNames[i]+" dokumen. Gunakan tombol panah untuk menggeser, Shift untuk langkah besar.");
     eh.dataset.kind="edge"; eh.dataset.index=i; eh.hidden=true;
-    stage.appendChild(eh); edgeHandles.push(eh);
+    stageInner.appendChild(eh); edgeHandles.push(eh);
   }
   var meshHandles = [];
   function ensureMeshHandles(count){
@@ -1441,7 +1424,7 @@
       mh.dataset.kind = "mesh";
       mh.dataset.index = meshHandles.length;
       mh.hidden = true;
-      stage.appendChild(mh);
+      stageInner.appendChild(mh);
       meshHandles.push(mh);
     }
   }
@@ -1451,7 +1434,7 @@
   function hideError(id){ var el=$(id); el.textContent=""; el.hidden=true; }
   function updateResetLabel(){
     $("resetLabel").textContent = state.suggestion
-      ? "Kembalikan hasil deteksi" : "Kembalikan sudut awal";
+      ? "Pakai hasil deteksi" : "Kembalikan sudut awal";
   }
   function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
   function lerp(a,b,t){ return {x:a.x+(b.x-a.x)*t, y:a.y+(b.y-a.y)*t}; }
@@ -1562,7 +1545,7 @@
         line.setAttribute("x1", g[k][0].x*100); line.setAttribute("y1", g[k][0].y*100);
         line.setAttribute("x2", g[k][1].x*100); line.setAttribute("y2", g[k][1].y*100);
       }
-      var rect = stage.getBoundingClientRect();
+      var rect = stageInner.getBoundingClientRect();
       c.forEach(function(q,idx){
         cornerHandles[idx].style.left = (q.x*100)+"%";
         cornerHandles[idx].style.top  = (q.y*100)+"%";
@@ -1598,7 +1581,7 @@
     while (docLabels.length < state.docs.length){
       var lab = document.createElement("div");
       lab.className = "doc-label"; lab.setAttribute("aria-hidden", "true");
-      stage.insertBefore(lab, loupe);
+      stageInner.appendChild(lab);
       docLabels.push(lab);
     }
     docLabels.forEach(function(lab, i){
@@ -1634,10 +1617,80 @@
     return [{x:m,y:m},{x:1-m,y:m},{x:1-m,y:1-m},{x:m,y:1-m}];
   }
 
+  /* ================= zoom & pan tampilan editor =================
+     Zoom hanya mengubah tampilan: koordinat dokumen tetap
+     ternormalisasi 0..1 terhadap foto. .stage-inner ditransformasi
+     translate(tx,ty) scale(z) dengan origin kiri atas; tx/ty dalam
+     piksel layar. stagePoint memakai rect .stage-inner yang sudah
+     tertransformasi, jadi titik sudut/tepi/mesh tetap akurat di
+     semua level zoom tanpa koreksi tambahan. */
+  var view = {z:1, tx:0, ty:0};
+  var panMode = false;
+  var pointers = new Map();   // pointerId -> {x,y} client
+  var pinch = null;           // gesture cubit dua jari aktif
+  var panDrag = null;         // geser tampilan satu jari aktif
+  function stagePad(){
+    return Math.max(0, (stage.clientWidth - stageInner.offsetWidth) / 2);
+  }
+  function clampView(){
+    if (view.z <= 1){ view.z = 1; view.tx = 0; view.ty = 0; return; }
+    var iw = stageInner.offsetWidth, ih = stageInner.offsetHeight;
+    view.tx = clamp(view.tx, -iw * (view.z - 1), 0);
+    view.ty = clamp(view.ty, -ih * (view.z - 1), 0);
+  }
+  function applyView(){
+    clampView();
+    stageInner.style.transform =
+      "translate(" + view.tx + "px," + view.ty + "px) scale(" + view.z + ")";
+    stage.style.setProperty("--zoom", view.z);
+    $("zoomPct").textContent = Math.round(view.z * 100) + "%";
+    $("zoomOutBtn").disabled = view.z <= 1.001;
+    $("zoomInBtn").disabled = view.z >= 4.999;
+    $("zoomResetBtn").disabled =
+      view.z <= 1.001 && view.tx === 0 && view.ty === 0;
+  }
+  function resetView(){ view.z = 1; view.tx = 0; view.ty = 0; applyView(); }
+  /* zoom mengelilingi titik layar (cx,cy) relatif .stage: titik foto
+     di bawah titik itu tetap di tempatnya */
+  function zoomAround(cx, cy, newZ){
+    newZ = clamp(newZ, 1, 5);
+    var pad = stagePad();
+    var wx = (cx - pad - view.tx) / view.z;
+    var wy = (cy - pad - view.ty) / view.z;
+    view.tx = cx - pad - wx * newZ;
+    view.ty = cy - pad - wy * newZ;
+    view.z = newZ;
+    applyView();
+  }
+  function zoomStep(factor){
+    var r = stage.getBoundingClientRect();
+    zoomAround(r.width / 2, r.height / 2, view.z * factor);
+  }
+  $("zoomInBtn").addEventListener("click", function(){ zoomStep(1.25); });
+  $("zoomOutBtn").addEventListener("click", function(){ zoomStep(1 / 1.25); });
+  $("zoomResetBtn").addEventListener("click", resetView);
+  $("panModeBtn").addEventListener("click", function(){
+    panMode = !panMode;
+    this.setAttribute("aria-pressed", panMode);
+    stage.classList.toggle("pan-mode", panMode);
+  });
+  window.addEventListener("resize", applyView);
+  /* shortcut + / - / 0 hanya saat fokus di dalam editor */
+  $("editorCard").addEventListener("keydown", function(ev){
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    var t = ev.target;
+    if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" ||
+              t.tagName === "SELECT" || t.isContentEditable)) return;
+    if (ev.key === "+" || ev.key === "="){ ev.preventDefault(); zoomStep(1.25); }
+    else if (ev.key === "-" || ev.key === "_"){ ev.preventDefault(); zoomStep(1 / 1.25); }
+    else if (ev.key === "0"){ ev.preventDefault(); resetView(); }
+  });
+  applyView();
+
   /* ================= drag + loupe ================= */
   var drag = null;
   function stagePoint(ev){
-    var r = stage.getBoundingClientRect();
+    var r = stageInner.getBoundingClientRect();
     return { x:(ev.clientX-r.left)/r.width, y:(ev.clientY-r.top)/r.height, w:r.width, h:r.height };
   }
   function pointInQuad(p, c){
@@ -1653,20 +1706,25 @@
      Titik deskew mesh diperbesar sekitar 2,5x dari tampilan editor
      supaya lengkungan kertas bisa diikuti presisi. */
   function showLoupe(focus, source){
-    var r = stage.getBoundingClientRect();
-    var px = focus.x*r.width, py = focus.y*r.height;
+    /* loupe hidup di viewport .stage (tidak ikut zoom): posisi titik
+       fokus dihitung dari rect foto yang sudah tertransformasi */
+    var sr = stage.getBoundingClientRect();
+    var ir = stageInner.getBoundingClientRect();
+    var px = (ir.left - sr.left) + focus.x*ir.width;
+    var py = (ir.top - sr.top) + focus.y*ir.height;
     var size = 132;
-    var lx = clamp(px, size/2-10, r.width-size/2+10);
+    var lx = clamp(px, size/2-10, sr.width-size/2+10);
     var above = py > size + 26;
     loupe.style.left = (lx-size/2)+"px";
-    loupe.style.top  = (above ? py-size-30 : py+30)+"px";
+    loupe.style.top  = clamp(above ? py-size-30 : py+30,
+                             -10, Math.max(-10, sr.height-size+10))+"px";
     loupe.classList.add("on");
     var ctx = loupeCanvas.getContext("2d");
     var img = source || srcCanvas;
     var sw = img.width, sh = img.height;
     var region = source
-      ? (size/2.5) * (sw/Math.max(1, r.width))
-      : Math.min(sw,sh)*0.34;
+      ? (size/2.5) * (sw/Math.max(1, ir.width))
+      : Math.min(sw,sh)*0.34/Math.max(1, view.z);
     region = Math.max(24, Math.min(region, Math.min(sw, sh)));
     var sx = focus.x*sw - region/2, sy = focus.y*sh - region/2;
     ctx.fillStyle="#fff"; ctx.fillRect(0,0,264,264);
@@ -1705,10 +1763,44 @@
     syncMeshCorners(doc);
     return {moved:moved, blocked:true, point:best, msg:full.msg};
   }
+  function startPan(ev){
+    panDrag = {pointerId:ev.pointerId, startX:ev.clientX, startY:ev.clientY,
+               tx0:view.tx, ty0:view.ty};
+    stage.classList.add("panning");
+    ev.preventDefault();
+  }
+  /* jari kedua masuk: drag satu jari dibatalkan di posisi terakhir
+     yang valid, lalu cubit mengendalikan zoom + pan. Jari yang
+     tersisa setelah cubit tidak memulai drag baru. */
+  function startPinch(){
+    if (drag){
+      var wasMesh = drag.kind === "mesh";
+      drag = null; hideLoupe();
+      renderDocList();
+      if (wasMesh){ renderOverlay(); syncModeUI(); updateEstimate(); }
+    }
+    panDrag = null; stage.classList.remove("panning"); hideLoupe();
+    var ids = Array.from(pointers.keys());
+    var a = pointers.get(ids[0]), b = pointers.get(ids[1]);
+    var sr = stage.getBoundingClientRect();
+    pinch = {
+      ids:ids,
+      d0:Math.max(1, Math.hypot(b.x-a.x, b.y-a.y)),
+      z0:view.z, tx0:view.tx, ty0:view.ty,
+      mid0:{x:(a.x+b.x)/2 - sr.left, y:(a.y+b.y)/2 - sr.top}
+    };
+  }
   stage.addEventListener("pointerdown", function(ev){
     if (!state.corners) return;
+    pointers.set(ev.pointerId, {x:ev.clientX, y:ev.clientY});
+    try{ stage.setPointerCapture(ev.pointerId); }catch(e){}
+    if (pointers.size === 2){ ev.preventDefault(); startPinch(); return; }
+    if (pointers.size > 2) return;
     var t = ev.target.closest(".handle");
     var p = stagePoint(ev);
+    /* mode Geser tampilan: drag permukaan foto = pan (handle tetap
+       diprioritaskan untuk mengedit titik) */
+    if (!t && panMode){ startPan(ev); return; }
     /* titik grid mesh: drag langsung, loupe mengikuti */
     var activeForMesh = activeDoc();
     if (activeForMesh && meshActive(activeForMesh) &&
@@ -1724,7 +1816,6 @@
                     y:activeForMesh.mesh.points[meshIndex].y},
         changed:false
       };
-      try{ stage.setPointerCapture(ev.pointerId); }catch(e){}
       renderOverlay();
       showLoupe(drag.startPoint, srcCanvas);
       return;
@@ -1748,8 +1839,13 @@
         selectDoc(hit, true);
         return;
       }
-      if (meshActive(activeDoc())) return; // mesh digeser per titik grid
+      if (meshActive(activeDoc())){
+        // mesh digeser per titik grid; area lain untuk pan saat zoom
+        if (view.z > 1.001) startPan(ev);
+        return;
+      }
       if (pointInQuad(p, state.corners)) kind="move";
+      else if (view.z > 1.001){ startPan(ev); return; }
       else return;
     }
     ev.preventDefault();
@@ -1757,10 +1853,35 @@
       kind:kind, index:index, pointerId:ev.pointerId,
       start:p, startCorners:state.corners.map(function(q){return {x:q.x,y:q.y};})
     };
-    try{ stage.setPointerCapture(ev.pointerId); }catch(e){}
     updateDrag(ev);
   });
   stage.addEventListener("pointermove", function(ev){
+    if (pointers.has(ev.pointerId))
+      pointers.set(ev.pointerId, {x:ev.clientX, y:ev.clientY});
+    if (pinch){
+      var a = pointers.get(pinch.ids[0]), b = pointers.get(pinch.ids[1]);
+      if (!a || !b) return;
+      var sr = stage.getBoundingClientRect();
+      var d = Math.max(1, Math.hypot(b.x-a.x, b.y-a.y));
+      var mid = {x:(a.x+b.x)/2 - sr.left, y:(a.y+b.y)/2 - sr.top};
+      var z1 = clamp(pinch.z0 * d / pinch.d0, 1, 5);
+      /* titik foto di bawah titik tengah awal mengikuti titik tengah
+         sekarang: cubit sekaligus zoom dan pan tanpa lompatan */
+      var pad = stagePad();
+      var wx = (pinch.mid0.x - pad - pinch.tx0) / pinch.z0;
+      var wy = (pinch.mid0.y - pad - pinch.ty0) / pinch.z0;
+      view.tx = mid.x - pad - wx * z1;
+      view.ty = mid.y - pad - wy * z1;
+      view.z = z1;
+      applyView();
+      return;
+    }
+    if (panDrag && ev.pointerId === panDrag.pointerId){
+      view.tx = panDrag.tx0 + (ev.clientX - panDrag.startX);
+      view.ty = panDrag.ty0 + (ev.clientY - panDrag.startY);
+      applyView();
+      return;
+    }
     if (drag && ev.pointerId===drag.pointerId) updateDrag(ev);
   });
   function endDrag(ev){
@@ -1777,14 +1898,42 @@
       } else renderDocList();
     }
   }
-  stage.addEventListener("pointerup", endDrag);
-  stage.addEventListener("pointercancel", endDrag);
+  function endPointer(ev){
+    var known = pointers.has(ev.pointerId);
+    pointers.delete(ev.pointerId);
+    if (pinch){
+      if (pointers.size < 2) pinch = null;
+      /* sisa jari tidak melanjutkan drag/pan lama */
+      drag = null; panDrag = null;
+      stage.classList.remove("panning"); hideLoupe();
+      return;
+    }
+    if (!known && ev.type === "lostpointercapture") return;
+    if (panDrag && ev.pointerId === panDrag.pointerId){
+      panDrag = null; stage.classList.remove("panning");
+    }
+    endDrag(ev);
+  }
+  stage.addEventListener("pointerup", endPointer);
+  stage.addEventListener("pointercancel", endPointer);
+  stage.addEventListener("lostpointercapture", endPointer);
   stage.addEventListener("focusin", function(ev){
     var t = ev.target.closest ? ev.target.closest(".handle") : null;
     if (!t) return;
     if (t.dataset.kind === "mesh"){
       state.meshSelected = +t.dataset.index;
       renderOverlay();
+    }
+    if (view.z > 1.001){
+      var sr = stage.getBoundingClientRect();
+      var hr = t.getBoundingClientRect();
+      var cx = hr.left + hr.width/2, cy = hr.top + hr.height/2;
+      var dx = 0, dy = 0, m = 30;
+      if (cx < sr.left + m) dx = (sr.left + m) - cx;
+      else if (cx > sr.right - m) dx = (sr.right - m) - cx;
+      if (cy < sr.top + m) dy = (sr.top + m) - cy;
+      else if (cy > sr.bottom - m) dy = (sr.bottom - m) - cy;
+      if (dx || dy){ view.tx += dx; view.ty += dy; applyView(); }
     }
   });
   stage.addEventListener("keydown", function(ev){
@@ -1949,7 +2098,7 @@
     }
     var px=cornersNorm.map(function(q){return {x:q.x*sw,y:q.y*sh};});
     if (segIntersect(px[0],px[1],px[2],px[3])||segIntersect(px[1],px[2],px[3],px[0]))
-      return {ok:false,msg:"Sisi dokumen menyilang. Susun titik secara berurutan mengelilingi dokumen."};
+      return {ok:false,msg:"Sisi dokumen saling menyilang. Urutkan titik sudut mengelilingi dokumen, jangan sampai membentuk pita menyilang."};
     var area2=0, crosses=[];
     for (i=0;i<4;i++){
       var a=px[i], b=px[(i+1)%4], c=px[(i+2)%4];
@@ -1958,11 +2107,11 @@
     }
     var area=Math.abs(area2)/2;
     if (area < sw*sh*0.004)
-      return {ok:false,msg:"Area terlalu kecil. Geser titik hingga mencakup seluruh dokumen."};
+      return {ok:false,msg:"Area dokumen terlalu kecil. Perbesar pilihan sudut sampai mengelilingi dokumen."};
     var pos=crosses.filter(function(v){return v>0;}).length;
     var neg=crosses.filter(function(v){return v<0;}).length;
     if (pos&&neg)
-      return {ok:false,msg:"Ada sudut yang menjorok ke dalam. Geser titik itu ke sudut kertas."};
+      return {ok:false,msg:"Bentuk sudut tidak cembung (satu sudut masuk ke dalam). Geser titik sudut agar membentuk segi empat mengelilingi dokumen."};
     var diag=Math.hypot(sw,sh);
     for (i=0;i<4;i++){
       var a2=px[i], b2=px[(i+1)%4];
@@ -2324,12 +2473,16 @@
     return {w:boxW, h:Math.max(16,Math.round(boxW/aspect))};
   }
   function fmtNum(v){
+    /* format angka Indonesia: ribuan dipisah titik, desimal koma */
     var s=(Math.round(v*10)/10).toString().replace(".",",");
-    return s.replace(/,0$/,"");
+    s=s.replace(/,0$/,"");
+    var parts=s.split(",");
+    parts[0]=parts[0].replace(/\B(?=(\d{3})+(?!\d))/g,".");
+    return parts.join(",");
   }
   function fmtBytes(bytes){
     if (bytes>=1048576) return fmtNum(bytes/1048576)+" MB";
-    return Math.max(1,Math.round(bytes/1024))+" KB";
+    return fmtNum(Math.max(1,Math.round(bytes/1024)))+" KB";
   }
   /* Ukuran tiap dokumen di halaman dengan SATU skala seragam untuk
      semua dokumen: dokumen terbesar mengisi kotak halaman, dokumen
@@ -2514,22 +2667,22 @@
         return page.spec.w===sp.w && page.spec.h===sp.h;
       });
       var layoutNote = snap.layout==="combined" && snap.docCount>1
-        ? " · "+snap.docCount+" dokumen digabung 1 halaman"
+        ? " · "+snap.docCount+" dokumen dalam 1 halaman"
         : n>1 ? " · "+n+" halaman" : "";
       if (snap.meshCount)
-        layoutNote += " · deskew mesh di "+snap.meshCount+" dokumen";
-      el.innerHTML="<b>Detail hasil:</b> "+sp.label+
+        layoutNote += " · Deskew mesh di "+snap.meshCount+" dokumen";
+      el.innerHTML="<b>Hasil:</b> "+sp.label+
         orientText(snap.pages.map(function(page){ return page.orientation; }),
           snap.paper)+" · "+
         (sameSpec
-          ? fmtNum(sp.w)+" × "+fmtNum(sp.h)+" mm · "+pg.w+" × "+pg.h+" px · "
+          ? fmtNum(sp.w)+" × "+fmtNum(sp.h)+" mm · "+fmtNum(pg.w)+" × "+fmtNum(pg.h)+" px · "
           : "")+
         snap.dpi+" DPI"+layoutNote+
         (snap.capped?"<br>Resolusi diturunkan dari "+snap.requestedDpi+" DPI agar sesuai memori perangkat.":"")+
         "<br>"+(totalSize!==null
           ? (n>1
-              ? "Ukuran berkas JPG total "+fmtBytes(totalSize)+" · PDF ±"+fmtBytes(totalSize+6000)
-              : "Ukuran berkas JPG "+fmtBytes(totalSize)+" · PDF ±"+fmtBytes(totalSize+6000))
+              ? "Total JPG "+fmtBytes(totalSize)+" · PDF ±"+fmtBytes(totalSize+6000)
+               : "JPG "+fmtBytes(totalSize)+" · PDF ±"+fmtBytes(totalSize+6000))
           : "Menghitung ukuran berkas…");
       return;
     }
@@ -2543,30 +2696,30 @@
       orientText(plan.groups.map(function(g){ return g.orientation; }),
         state.paper)+" · "+
       (sameSpec
-        ? fmtNum(spec.w)+" × "+fmtNum(spec.h)+" mm · "+page.w+" × "+page.h+" px · "
+        ? fmtNum(spec.w)+" × "+fmtNum(spec.h)+" mm · "+fmtNum(page.w)+" × "+fmtNum(page.h)+" px · "
         : "")+
       page.effectiveDpi+" DPI"+
       (state.layout==="combined" && state.docs.length>1
-        ? " · "+state.docs.length+" dokumen digabung 1 halaman"
+        ? " · "+state.docs.length+" dokumen dalam 1 halaman"
         : plan.totalPages>1 ? " · "+plan.totalPages+" halaman" : "");
     var warn=cappedGroup
-      ? "<br>Di perangkat ini resolusi "+state.dpi+" DPI diturunkan menjadi "+cappedGroup.pageDims.effectiveDpi+" DPI agar tidak kehabisan memori."
+      ? "<br>Di perangkat ini, resolusi "+state.dpi+" DPI diturunkan menjadi "+cappedGroup.pageDims.effectiveDpi+" DPI agar memori perangkat cukup."
       : "";
     var meshDocs = state.docs.filter(function(d){
       return d.warpMode==="mesh";
     }).length;
     var meshNote = meshDocs
-      ? "<br>Deskew mesh aktif di "+meshDocs+" dokumen: kertas melengkung diratakan mengikuti grid titik kontrol."
+      ? "<br>Deskew mesh aktif di "+meshDocs+" dokumen untuk meratakan kertas yang melengkung."
       : "";
     var claim = meshNote + (state.paper==="native" ? ""
       : state.layout==="combined" && state.docs.length>1
-          ? "<br>Semua dokumen digabung dalam satu halaman dengan skala seragam, urutan sesuai daftar, tanpa mengubah proporsi."
+          ? "<br>Semua dokumen digabungkan dalam satu halaman dengan skala seragam, sesuai urutan daftar, tanpa mengubah proporsi."
         : state.layout==="grup" && state.docs.length>1
-          ? "<br>Dokumen dengan nomor halaman yang sama digabung dalam satu halaman; grup lain menjadi halaman terpisah."
+          ? "<br>Dokumen dengan nomor halaman yang sama digabungkan dalam satu halaman; grup lain menjadi halaman terpisah."
         : state.docs.length>1
-          ? "<br>Tiap dokumen jadi satu halaman, skala seragam di tengah halaman tanpa mengubah proporsi."
-          : "<br>Dokumen ditempatkan di tengah halaman tanpa mengubah proporsinya.");
-    el.innerHTML=head+"<br>Perkiraan ukuran berkas PDF/JPG ±"+fmtBytes(estimateBytesPlan(plan))+warn+claim;
+          ? "<br>Setiap dokumen menjadi satu halaman, ditempatkan di tengah dengan skala seragam tanpa mengubah proporsi."
+          : "<br>Dokumen ditempatkan di tengah halaman tanpa mengubah proporsi.");
+    el.innerHTML=head+"<br>Perkiraan ukuran PDF/JPG ±"+fmtBytes(estimateBytesPlan(plan))+warn+claim;
   }
   var rewarpTimer=null;
   function scheduleRewarp(){
@@ -2856,8 +3009,13 @@
         }
         installSnapshot(makeSnapshot(result, plan, anyCapped));
         collected=[];
-        if (scroll && window.innerWidth<=920)
-          $("resultCard").scrollIntoView({behavior:"smooth",block:"start"});
+        if (scroll){
+          var reduceMotion = window.matchMedia &&
+            window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          $("resultCard").scrollIntoView(
+            {behavior:reduceMotion ? "auto" : "smooth", block:"start"});
+          $("resultHeading").focus({preventScroll:true});
+        }
       })
       .catch(function(){
         abort();
@@ -2950,7 +3108,7 @@
     openCvCacheNote =
       source === "cache" ? " Mesin OpenCV dimuat dari cache perangkat."
       : source === "network-cached"
-        ? " Mesin OpenCV disimpan dalam cache."
+        ? " Mesin OpenCV disimpan ke cache perangkat untuk pembukaan berikutnya."
       : "";
   }
   var detectWorkerErrorHandler = null;
@@ -3145,13 +3303,13 @@
     if (targetCount > 1){
       text = "Deteksi ulang" + engineNote + " · keyakinan " +
         levelText(avg) + ". Jumlah dokumen dipertahankan (" +
-        targetCount + " dokumen). Untuk menambah, pilih " +
+        targetCount + " dokumen); dokumen lain hanya dicari lewat " +
         "Tambah dokumen.";
     } else {
       text = "Deteksi otomatis" + engineNote + " · keyakinan " +
-        levelText(avg) + ". Satu dokumen dipilih. Gunakan " +
-        "Tambah dokumen jika ada " +
-        "dokumen lain.";
+        levelText(avg) + ". Satu dokumen terbaik dipilih; tekan " +
+        "Tambah dokumen bila foto berisi dokumen lain. Geser titik " +
+        "sudut jika perlu.";
     }
     var clipped = docs.some(function(d){
       return d.corners.some(function(pt){
@@ -3161,7 +3319,7 @@
     if (clipped)
       text += " Ada dokumen menyentuh tepi foto; periksa sudutnya, mungkin terpotong.";
     if (result && result.engine === "opencv") text += openCvCacheNote;
-    if (refining) text += " Memeriksa ulang dengan OpenCV di latar belakang…";
+    if (refining) text += " Memeriksa ulang dengan OpenCV…";
     return text;
   }
   /* tambahkan satu dokumen hasil pencarian Tambah dokumen */
@@ -3183,8 +3341,8 @@
     docsChanged("Dokumen "+(idx+1)+" ditemukan"+
       (cand.engine==="opencv" ? " (OpenCV)" : " (lokal)")+
       " · keyakinan "+levelText(cand.confidence)+
-      ". Periksa sudutnya, lalu "+
-      "pilih Luruskan.");
+      ". Periksa sudutnya, lalu pilih Luruskan. Tekan Tambah "+
+      "dokumen lagi bila masih ada dokumen lain.");
     var main=$("docList").querySelector(
       '[data-act="select"][data-index="'+idx+'"]');
     if (main) main.focus();
@@ -3271,7 +3429,7 @@
       if (adding){
         if (useOpenCV === false){ settle(); finishAdd([local], null); }
         else setSuggestUI("mendeteksi",
-          "Mencari dokumen berikutnya… memeriksa dengan OpenCV di latar belakang…");
+          "Mencari dokumen berikutnya dengan OpenCV…");
         return;
       }
       if (localOk) applySuggestionResult(local, fallback, null, token, useOpenCV!==false);
@@ -3280,15 +3438,15 @@
         else { settle(); if (done) done(); }
         if (hintOpenCv && current()){
           var el=$("suggestStatusText");
-          el.textContent += " Pilih Deteksi ulang " +
-            "untuk memeriksa sudut " +
-            "dengan OpenCV.";
+          el.textContent += " Tekan Deteksi ulang atau Tambah dokumen " +
+            "untuk pemeriksaan OpenCV (diunduh sekali dari CDN, lalu " +
+            "tersimpan di cache perangkat).";
         }
         return;
       }
       if (!localOk)
         setSuggestUI("mendeteksi",
-          "Deteksi lokal belum yakin. Memeriksa dengan OpenCV di latar belakang…");
+          "Hasil deteksi awal belum pasti. Memeriksa dengan OpenCV…");
     }
     function onOpenCvResult(result){
       settle();
@@ -3323,7 +3481,7 @@
           applySuggestionResult(local, fallback, null, token, false);
       }
       finishLocalOnly(useOpenCV === false ? null
-        : "OpenCV gagal dijalankan. Deteksi lokal digunakan. Periksa koneksi dan pilih Deteksi ulang.");
+        : "Mesin OpenCV tidak bisa dijalankan di latar belakang; memakai deteksi lokal. Periksa koneksi internet, lalu tekan Deteksi ulang lagi.");
     }
 
     var worker = getDetectWorker();
@@ -3348,7 +3506,7 @@
         if (localOk && useOpenCV !== false && !adding)
           applySuggestionResult(local, fallback, null, token, false);
       }
-      finishLocalOnly("Waktu pemeriksaan OpenCV habis. Deteksi lokal digunakan.");
+      finishLocalOnly("Pemeriksaan OpenCV melewati batas waktu dan dihentikan; memakai deteksi lokal.");
     }, DETECT_WATCHDOG_MS);
 
     detectWorkerErrorHandler = onWorkerError;
@@ -3361,7 +3519,7 @@
         onOpenCvResult(msg.result);
       }
       else if (msg.type === "opencv-error")
-        finishLocalOnly("OpenCV gagal dimuat. Deteksi lokal digunakan. Periksa koneksi dan pilih Deteksi ulang.");
+        finishLocalOnly("Mesin OpenCV tidak termuat dari CDN; memakai deteksi lokal. Periksa koneksi internet, lalu tekan Deteksi ulang lagi.");
     };
 
     try {
@@ -3517,8 +3675,13 @@
     srcCanvas.getContext("2d").drawImage(canvas,0,0);
     if (canvas!==srcCanvas) releaseCanvas(canvas);
     stage.style.setProperty("--ar", srcW/srcH);
+    panMode = false;
+    $("panModeBtn").setAttribute("aria-pressed", "false");
+    stage.classList.remove("pan-mode");
+    $("zoomBar").hidden = false;
+    resetView();
     $("fileName").textContent=name;
-    $("fileMeta").textContent=srcW+"×"+srcH+" px";
+    $("fileMeta").textContent=fmtNum(srcW)+" × "+fmtNum(srcH)+" px";
     $("sampleChip").hidden=!isSample;
     state.isSample=isSample;
     $("emptyStage").hidden=true;
@@ -3576,11 +3739,11 @@
     file.slice(0,32).arrayBuffer().then(function(buf){
       var kind=sniffImage(new Uint8Array(buf));
       if (kind==="heic"){
-        showError("photoError","HEIC/HEIF tidak didukung. Pilih salinan JPEG atau tangkapan layar. Untuk foto baru di iPhone, buka Pengaturan > Kamera > Format > Paling Kompatibel.");
+        showError("photoError","Foto HEIC/HEIF belum bisa dibaca langsung di sini. Di iPhone: Pengaturan > Kamera > Format > Paling Kompatibel, atau bagikan foto sebagai JPEG, atau ambil tangkapan layar foto itu lalu pilih hasilnya.");
         return;
       }
       if (!kind){
-        showError("photoError","Format berkas tidak dikenali. Pilih foto JPEG, PNG, WebP, GIF, atau BMP.");
+        showError("photoError","Berkas ini bukan gambar yang dikenali (JPEG, PNG, WebP, GIF, atau BMP). Pilih foto lain.");
         return;
       }
       hideError("photoError");
@@ -3617,7 +3780,7 @@
         URL.revokeObjectURL(url);
         if (seq!==fileLoadSeq) return;
         showError("photoError", kind==="avif"
-          ? "Browser ini tidak bisa membuka AVIF. Ubah ke JPEG atau PNG, lalu pilih lagi."
+          ? "Foto AVIF tidak bisa dibaca browser ini. Konversi ke JPEG/PNG dulu, lalu pilih lagi."
           : "Foto tidak bisa dibaca. Coba pilih foto lain.");
       };
       img.src=url;
@@ -3654,7 +3817,7 @@
     ctx.beginPath(); ctx.moveTo(-pw/2+56,-ph/2+172); ctx.lineTo(pw/2-56,-ph/2+172); ctx.stroke();
     ctx.font="500 27px system-ui,sans-serif"; ctx.fillStyle="#334155";
     var lines=[
-      "Ini adalah lembar contoh netral.",
+      "Ini adalah lembar contoh.",
       "Geser titik sudut ke tepi kertas,",
       "lalu pilih Luruskan untuk melihat",
       "hasilnya sebagai halaman tegak.",
@@ -3887,28 +4050,28 @@
     var btn=$("ocrBtn"), ocr=ocrForSnapshot();
     btn.disabled=!resultIsCurrent() || state.ocrRunning || state.exporting;
     btn.textContent=state.ocrRunning ? "Mengenali teks…"
-      : (ocr ? "Kenali teks lagi" : "Kenali teks sekarang");
+      : (ocr ? "Kenali teks lagi" : "Kenali teks");
     if (ocr){
       $("ocrTextWrap").hidden=false;
-      $("ocrText").textContent=ocr.text || "(tidak ada teks)";
+      $("ocrText").textContent=ocr.text || "Tidak ada teks yang terdeteksi.";
     } else $("ocrTextWrap").hidden=true;
     if (state.ocrRunning) return; // status progres dipegang logger
     setOcrProgress(null);
     if (state.ocrStatus==="failed")
-      setOcrStatus("OCR gagal. Periksa koneksi dan coba lagi, atau unduh PDF tanpa teks.");
+      setOcrStatus("Teks gagal dikenali. Komponen OCR diunduh saat pertama digunakan, jadi periksa koneksi internet lalu coba lagi. PDF tetap bisa diunduh tanpa teks.");
     else if (state.ocrStatus==="cancelled")
-      setOcrStatus("OCR dibatalkan karena dokumen atau pengaturan berubah.");
+      setOcrStatus("Pengenalan teks dibatalkan karena dokumen atau pengaturan berubah.");
     else if (state.ocrStatus==="empty" && ocr)
-      setOcrStatus("OCR selesai, tetapi tidak ada kata yang terdeteksi.");
+      setOcrStatus("Pengenalan teks selesai, tetapi tidak ada kata yang terdeteksi.");
     else if (ocr)
-      setOcrStatus("OCR selesai · "+ocr.count+" kata terdeteksi"+
+      setOcrStatus("Pengenalan teks selesai · "+ocr.count+" kata terdeteksi"+
         (ocr.pages.length>1 ? " di "+ocr.pages.length+" halaman"
           : ocr.docCount>1 ? " dari "+ocr.docCount+" dokumen" : "")+". "+
-        (state.ocrEnabled ? "Teks disertakan sebagai lapisan tak terlihat di PDF."
-                          : "Aktifkan “Sertakan teks (OCR)” agar teks ikut di PDF.")+
+        (state.ocrEnabled ? "Teks disematkan sebagai lapisan tak terlihat di PDF."
+                          : "Aktifkan “Kenali teks (OCR)” agar teks ikut di PDF.")+
         (tesseractCacheNote ? " "+tesseractCacheNote : ""));
     else if (state.ocrEnabled && resultIsCurrent())
-      setOcrStatus("Teks dikenali saat PDF diunduh, atau kenali sekarang.");
+      setOcrStatus("Teks akan dikenali saat PDF diunduh, atau kenali teks sekarang.");
     else setOcrStatus(null);
   }
   var ocrPageIndex=0, ocrPageCount=1, ocrUnit="halaman";
@@ -3936,7 +4099,7 @@
     if (parts.every(function(s){ return s==="cache"; }))
       tesseractCacheNote="Mesin OCR dimuat dari cache perangkat.";
     else if (parts.some(function(s){ return s==="network-cached"; }))
-      tesseractCacheNote="Mesin OCR disimpan dalam cache.";
+      tesseractCacheNote="Mesin OCR disimpan ke cache perangkat untuk pembukaan berikutnya.";
     else tesseractCacheNote="";
     if (tesseractCacheNote) setOcrStatus(tesseractCacheNote.replace("dimuat","sedang dimuat"));
   }
@@ -4120,7 +4283,7 @@
               : snap.layout==="combined"
                 ? "— Dokumen "+(i+1)+" —"
                 : "— Halaman "+(d.pageIndex+1)+" · Dokumen "+(i+1)+" —";
-            return label+"\n"+(d.text||"(tidak ada teks)");
+            return label+"\n"+(d.text||"Tidak ada teks yang terdeteksi.");
           }).join("\n\n")
         : (docs[0] ? docs[0].text : "");
       var result={key:snap.key, pages:pages, count:count, text:text,
@@ -4150,7 +4313,7 @@
   }
   function formatSize(n){
     if (n<1024) return n+" B";
-    if (n<1024*1024) return Math.round(n/1024)+" KB";
+    if (n<1024*1024) return fmtNum(Math.round(n/1024))+" KB";
     return (n/(1024*1024)).toFixed(1).replace(".",",")+" MB";
   }
   /* URL blob berkas siap dipertahankan selama panel tampil. Pencabutan
@@ -4254,9 +4417,9 @@
     $("downloadList").appendChild(box);
     var count=state.downloadEntries.length;
     $("downloadReadyText").textContent=count>1
-      ? count+" berkas siap. Ketuk Unduh berkas pada tiap berkas untuk menyimpannya."
+      ? count+" berkas siap. Ketuk Unduh berkas pada setiap berkas untuk menyimpannya."
       : "Berkas siap: "+name+" ("+formatSize(blob.size)+"). "+
-        "Ketuk Unduh berkas di bawah ini untuk menyimpannya.";
+        "Ketuk Unduh berkas untuk menyimpannya.";
     $("downloadReady").hidden=false;
     $("downloadReady").scrollIntoView({block:"nearest"});
   }
@@ -4722,8 +4885,8 @@
       document.querySelectorAll("[data-dpi]").forEach(function(b){
         b.setAttribute("aria-pressed", b===btn);
       });
-      $("dpiHint").textContent = "DPI yang lebih tinggi menghasilkan lebih banyak piksel." +
-        (dpi===400 ? " Pada 400 DPI, detail bergantung pada foto asli dan memori perangkat." : "");
+      $("dpiHint").textContent = "Semakin tinggi DPI, semakin banyak piksel pada halaman hasil." +
+        (dpi===400 ? " Pada 400 DPI, detail hasil tetap bergantung pada foto asli dan memori perangkat." : "");
       refreshOutput();
     });
   });
@@ -4940,7 +5103,7 @@
     var text = state.ocrResult ? state.ocrResult.text : "";
     if (!text) return;
     function done(ok){
-      setOcrStatus(ok ? "Teks hasil OCR disalin."
+      setOcrStatus(ok ? "Teks OCR disalin."
         : "Teks gagal disalin. Salin manual dari kotak teks di atas.");
     }
     if (navigator.clipboard && navigator.clipboard.writeText)
